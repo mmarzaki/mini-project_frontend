@@ -1,3 +1,8 @@
+// app/api/projects/route.ts
+// Perubahan:
+//   zrevrange(...) → zrange(..., { rev: true })
+//   zadd(key, score, member) → zadd(key, { score, member })
+
 import { NextRequest, NextResponse } from 'next/server';
 import { v4 as uuidv4 } from 'uuid';
 import redis from '@/lib/redis';
@@ -5,7 +10,8 @@ import { getUserFromRequest } from '@/lib/auth';
 
 export async function GET() {
   try {
-    const projectIds = await redis.zrevrange('wecollab:active_projects', 0, 19);
+    // ✅ Upstash: zrange dengan { rev: true } menggantikan zrevrange
+    const projectIds = await redis.zrange<string[]>('wecollab:active_projects', 0, 19, { rev: true });
     if (projectIds.length === 0) return NextResponse.json({ projects: [] });
 
     const projects = [];
@@ -28,7 +34,7 @@ export async function GET() {
           status: info.status || 'open',
           cari_langsung: info.cari_langsung === 'true',
           owner_id: info.owner_id,
-          owner_nama: ownerProfile?.nama || 'Unknown',
+          owner_nama: (ownerProfile as any)?.nama || 'Unknown',
           created_at: info.created_at,
           skills_needed: skillsNeeded,
           member_count: memberCount,
@@ -77,7 +83,8 @@ export async function POST(req: NextRequest) {
       if (ns) await redis.sadd(`project:${projectId}:skills_needed`, ns);
     }
 
-    await redis.zadd('wecollab:active_projects', timestamp, projectId);
+    // ✅ Upstash: zadd dengan { score, member } bukan (score, member)
+    await redis.zadd('wecollab:active_projects', { score: timestamp, member: projectId });
     await redis.sadd(`project:${projectId}:members`, userId);
     await redis.sadd(`user:${userId}:projects`, projectId);
 

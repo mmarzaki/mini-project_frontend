@@ -1,10 +1,13 @@
+// lib/auth.ts
+// Perubahan: redis.set(..., 'EX', ttl) → redis.set(..., { ex: ttl })
+
 import jwt from 'jsonwebtoken';
 import bcrypt from 'bcryptjs';
 import redis from './redis';
 import { NextRequest } from 'next/server';
 
 const JWT_SECRET = process.env.JWT_SECRET || 'wecollab_secret';
-const SESSION_TTL = 60 * 60 * 24; // 24 jam dalam detik
+const SESSION_TTL = 60 * 60 * 24; // 24 jam
 
 // ============================================================
 // Password Utilities
@@ -37,18 +40,15 @@ export function verifyJWT(token: string): { userId: string } | null {
 
 export async function createSession(userId: string): Promise<string> {
   const token = generateJWT(userId);
-  // Simpan di Redis: session:{token} → user_id dengan TTL 24 jam
-  await redis.set(`session:${token}`, userId, 'EX', SESSION_TTL);
+  // ✅ Upstash: { ex: seconds } bukan ('EX', seconds)
+  await redis.set(`session:${token}`, userId, { ex: SESSION_TTL });
   return token;
 }
 
 export async function getSessionUserId(token: string): Promise<string | null> {
-  // Verifikasi JWT terlebih dahulu
   const payload = verifyJWT(token);
   if (!payload) return null;
-
-  // Cek apakah session masih ada di Redis
-  const userId = await redis.get(`session:${token}`);
+  const userId = await redis.get<string>(`session:${token}`);
   return userId;
 }
 
