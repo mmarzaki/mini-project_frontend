@@ -1,16 +1,14 @@
 // app/api/projects/route.ts
-// Perubahan:
-//   zrevrange(...) → zrange(..., { rev: true })
-//   zadd(key, score, member) → zadd(key, { score, member })
+// Anti-spam POST: maks 2 project per userId per menit
 
 import { NextRequest, NextResponse } from 'next/server';
 import { v4 as uuidv4 } from 'uuid';
 import redis from '@/lib/redis';
 import { getUserFromRequest } from '@/lib/auth';
+import { checkRateLimit } from '@/lib/ratelimit';
 
 export async function GET() {
   try {
-    // ✅ Upstash: zrange dengan { rev: true } menggantikan zrevrange
     const projectIds = await redis.zrange<string[]>('wecollab:active_projects', 0, 19, { rev: true });
     if (projectIds.length === 0) return NextResponse.json({ projects: [] });
 
@@ -54,24 +52,28 @@ export async function POST(req: NextRequest) {
     const userId = await getUserFromRequest(req);
     if (!userId) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
+    // ── Rate limit: maks 2 project per userId per menit ───────────
+    const { allowed, resetIn } = await checkRateLimit(userId, 'create_project', 2, 60);
+    if (!allowed) {
+      return NextResponse.json(
+        { error: `Terlalu cepat membuat project. Tunggu ${resetIn} detik.` },
+        { status: 429 }
+      );
+    }
+
     const { judul, deskripsi, bidang, kategori, rumpun, skills_needed, cari_langsung } = await req.json();
     const finalBidang = bidang || kategori || '';
 
-    if (!judul || !deskripsi || !finalBidang) {
+    if (!judul || !deskripsi || !finalBidang)
       return NextResponse.json({ error: 'Judul, deskripsi, dan bidang wajib diisi' }, { status: 400 });
-    }
 
     const projectId = uuidv4();
     const timestamp = Date.now();
 
     await redis.hset(`project:${projectId}:info`, {
-      id: projectId,
-      judul,
-      deskripsi,
-      bidang: finalBidang,
-      kategori: finalBidang,
-      rumpun: rumpun || '',
-      status: 'open',
+      id: projectId, judul, deskripsi,
+      bidang: finalBidang, kategori: finalBidang,
+      rumpun: rumpun || '', status: 'open',
       cari_langsung: cari_langsung ? 'true' : 'false',
       owner_id: userId,
       created_at: timestamp.toString(),
@@ -83,7 +85,6 @@ export async function POST(req: NextRequest) {
       if (ns) await redis.sadd(`project:${projectId}:skills_needed`, ns);
     }
 
-    // ✅ Upstash: zadd dengan { score, member } bukan (score, member)
     await redis.zadd('wecollab:active_projects', { score: timestamp, member: projectId });
     await redis.sadd(`project:${projectId}:members`, userId);
     await redis.sadd(`user:${userId}:projects`, projectId);

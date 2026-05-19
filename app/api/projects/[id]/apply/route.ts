@@ -1,39 +1,78 @@
+// app/api/projects/[id]/apply/route.ts
+// Anti-spam: maks 3 lamaran per userId per menit
+
 import { NextRequest, NextResponse } from 'next/server';
 import redis from '@/lib/redis';
 import { getUserFromRequest } from '@/lib/auth';
+import { createNotification } from '@/lib/notifications';
+import { checkRateLimit } from '@/lib/ratelimit';
 
-export async function POST(req: NextRequest, context: { params: Promise<{ id: string }> }) {
+export async function POST(
+  req: NextRequest,
+  { params }: { params: Promise<{ id: string }> }
+) {
   try {
     const userId = await getUserFromRequest(req);
     if (!userId) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
-    const { id: projectId } = await context.params;
+    // ── Rate limit per userId: 3 lamaran per menit ────────────────
+    const { allowed, resetIn } = await checkRateLimit(userId, 'apply', 3, 60);
+    if (!allowed) {
+      return NextResponse.json(
+        { error: `Terlalu cepat melamar. Tunggu ${resetIn} detik sebelum mencoba lagi.` },
+        { status: 429 }
+      );
+    }
+
+    const { id: projectId } = await params;
+
+    const [alreadyApplied, isMember] = await Promise.all([
+      redis.sismember(`project:${projectId}:applicants`, userId),
+      redis.sismember(`project:${projectId}:members`, userId),
+    ]);
+
+    if (alreadyApplied)
+      return NextResponse.json({ error: 'Sudah melamar project ini' }, { status: 409 });
+    if (isMember)
+      return NextResponse.json({ error: 'Sudah menjadi anggota project ini' }, { status: 409 });
+
     const info = await redis.hgetall(`project:${projectId}:info`);
-    if (!info || !info.id) return NextResponse.json({ error: 'Project tidak ditemukan' }, { status: 404 });
-    if (info.status !== 'open') return NextResponse.json({ error: 'Project sudah ditutup' }, { status: 400 });
-    if (info.owner_id === userId) return NextResponse.json({ error: 'Kamu adalah pemilik project ini' }, { status: 400 });
-
-    const isMember = await redis.sismember(`project:${projectId}:members`, userId);
-    if (isMember) return NextResponse.json({ error: 'Kamu sudah bergabung di project ini' }, { status: 400 });
-
-    const alreadyApplied = await redis.sismember(`project:${projectId}:applicants`, userId);
-    if (alreadyApplied) return NextResponse.json({ error: 'Kamu sudah mengirim lamaran ke project ini' }, { status: 400 });
+    if (!info?.id)
+      return NextResponse.json({ error: 'Project tidak ditemukan' }, { status: 404 });
+    if (info.status === 'Closed')
+      return NextResponse.json({ error: 'Pendaftaran project ini sudah ditutup' }, { status: 400 });
+    if (info.owner_id === userId)
+      return NextResponse.json({ error: 'Tidak bisa melamar project sendiri' }, { status: 400 });
 
     await redis.sadd(`project:${projectId}:applicants`, userId);
-    return NextResponse.json({ message: 'Lamaran berhasil dikirim! Tunggu konfirmasi dari pemilik project.' });
+
+    const userProfile = await redis.hgetall(`user:${userId}:profile`);
+    await createNotification(info.owner_id as string, {
+      type: 'new_applicant',
+      message: `${userProfile?.nama || 'Seseorang'} melamar project "${info.judul}"`,
+      project_id: projectId,
+      project_judul: info.judul as string,
+      actor_nama: userProfile?.nama as string || 'Unknown',
+    });
+
+    return NextResponse.json({ message: 'Lamaran berhasil dikirim' });
   } catch (error) {
     console.error('[Apply Error]', error);
     return NextResponse.json({ error: 'Terjadi kesalahan server' }, { status: 500 });
   }
 }
 
-export async function DELETE(req: NextRequest, context: { params: Promise<{ id: string }> }) {
+export async function DELETE(
+  req: NextRequest,
+  { params }: { params: Promise<{ id: string }> }
+) {
   try {
     const userId = await getUserFromRequest(req);
     if (!userId) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
-    const { id: projectId } = await context.params;
+    const { id: projectId } = await params;
     await redis.srem(`project:${projectId}:applicants`, userId);
+
     return NextResponse.json({ message: 'Lamaran dibatalkan' });
   } catch (error) {
     console.error('[Cancel Apply Error]', error);
