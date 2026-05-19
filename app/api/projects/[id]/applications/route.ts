@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import redis from '@/lib/redis';
 import { getUserFromRequest } from '@/lib/auth';
+import { createNotification } from '@/lib/notifications';
 
 export async function GET(req: NextRequest, context: { params: Promise<{ id: string }> }) {
   try {
@@ -18,9 +19,13 @@ export async function GET(req: NextRequest, context: { params: Promise<{ id: str
       const profile = await redis.hgetall(`user:${applicantId}:profile`);
       if (profile && profile.id) {
         applicants.push({
-          id: profile.id, nama: profile.nama, email: profile.email,
-          jurusan: profile.jurusan || '', rumpun: profile.rumpun || '',
-          bio: profile.bio, skills: profile.skills ? profile.skills.split(',').filter(Boolean) : [],
+          id: profile.id,
+          nama: profile.nama,
+          email: profile.email,
+          jurusan: profile.jurusan || '',
+          rumpun: profile.rumpun || '',
+          bio: profile.bio,
+          skills: profile.skills ? profile.skills.split(',').filter(Boolean) : [],
           avatar: profile.avatar,
         });
       }
@@ -52,14 +57,34 @@ export async function POST(req: NextRequest, context: { params: Promise<{ id: st
 
     await redis.srem(`project:${projectId}:applicants`, applicantId);
 
+    const ownerProfile = await redis.hgetall(`user:${ownerId}:profile`);
+
     if (action === 'accept') {
       await redis.sadd(`project:${projectId}:members`, applicantId);
       await redis.sadd(`user:${applicantId}:projects`, projectId);
       await redis.sadd(`project:${projectId}:accepted`, applicantId);
+
+      await createNotification(applicantId, {
+        type: 'application_accepted',
+        message: `Selamat! Lamaranmu ke project "${info.judul}" diterima oleh ${ownerProfile?.nama || 'pemilik project'}. Cek kontak mereka di halaman project.`,
+        project_id: projectId,
+        project_judul: info.judul || '',
+        actor_nama: ownerProfile?.nama || '',
+      });
+    } else {
+      await createNotification(applicantId, {
+        type: 'application_rejected',
+        message: `Lamaranmu ke project "${info.judul}" belum berhasil kali ini. Coba project lain!`,
+        project_id: projectId,
+        project_judul: info.judul || '',
+        actor_nama: ownerProfile?.nama || '',
+      });
     }
 
     return NextResponse.json({
-      message: action === 'accept' ? 'Lamaran diterima! Pelamar kini bisa melihat kontak kamu.' : 'Lamaran ditolak.',
+      message: action === 'accept'
+        ? 'Lamaran diterima! Pelamar kini bisa melihat kontak kamu.'
+        : 'Lamaran ditolak.',
     });
   } catch (error) {
     console.error('[Respond Application Error]', error);

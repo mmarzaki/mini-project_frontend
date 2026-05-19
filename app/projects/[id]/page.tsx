@@ -3,258 +3,223 @@
 import { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
-import Navbar from '../../components/Navbar';
-import SkillBadge from '../../components/SkillBadge';
+import AppHeader from '../../components/AppHeader';
 import { Toast, useToast, PageLoading, LoadingSpinner } from '../../components/Toast';
 
-interface Member { id: string; nama: string; jurusan: string; avatar: string; skills: string[]; }
+const S = { bg: '#FFF7EE', card: '#ede8e1', border: '1.5px solid #1a1a1a', radius: 12, shadow: '4px 4px 0 #1a1a1a', font: "'Helvetica Neue',Helvetica,Arial,sans-serif", serif: "'Neuton',Georgia,serif" };
+
+const Tag = ({ label, color = '#555', bg = '#ede8e1' }: { label: string; color?: string; bg?: string }) => (
+  <span style={{ background: bg, color, fontSize: 11, fontWeight: 600, padding: '2px 9px', borderRadius: 4, fontFamily: S.font, letterSpacing: '0.03em' }}>{label}</span>
+);
+const Avatar = ({ name, size = 38 }: { name: string; size?: number }) => {
+  const init = name.split(' ').map(w => w[0]).slice(0, 2).join('').toUpperCase();
+  return <div style={{ width: size, height: size, borderRadius: '50%', background: '#1a1a1a18', border: '1px solid #1a1a1a20', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: size * 0.36, fontWeight: 600, color: '#1a1a1a', flexShrink: 0, fontFamily: S.font }}>{init || '?'}</div>;
+};
+
+interface Member    { id: string; nama: string; jurusan: string; avatar: string; skills: string[]; }
 interface Applicant { id: string; nama: string; email: string; jurusan: string; rumpun: string; bio: string; skills: string[]; avatar: string; }
-interface Owner { id: string; nama: string; avatar: string; email: string; }
 interface Project {
-  id: string; judul: string; deskripsi: string;
-  bidang: string; kategori: string; rumpun: string;
-  owner_id: string; owner_nama: string; owner: Owner;
-  status: string; skills_needed: string[];
-  members: Member[]; member_count: number; applicant_count: number;
-  created_at: string;
-  is_owner: boolean; is_member: boolean; is_applicant: boolean;
-  is_accepted: boolean; show_owner_contact: boolean;
+  id: string; judul: string; deskripsi: string; bidang: string; kategori: string; rumpun: string;
+  owner_id: string; owner_nama: string; owner: { id: string; nama: string; avatar: string; email: string };
+  status: string; skills_needed: string[]; members: Member[]; member_count: number; applicant_count: number;
+  created_at: string; is_owner: boolean; is_member: boolean; is_applicant: boolean; is_accepted: boolean; show_owner_contact: boolean;
 }
 
 export default function ProjectDetailPage() {
   const params = useParams();
   const router = useRouter();
   const { toast, showToast, hideToast } = useToast();
-  const [project, setProject] = useState<Project | null>(null);
+
+  const [project,    setProject]    = useState<Project | null>(null);
   const [applicants, setApplicants] = useState<Applicant[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [applying, setApplying] = useState(false);
-  const [closing, setClosing] = useState(false);
+  const [isOwner,    setIsOwner]    = useState(false);
+  const [loading,    setLoading]    = useState(true);
+  const [applying,   setApplying]   = useState(false);
+  const [closing,    setClosing]    = useState(false);
   const [responding, setResponding] = useState<string | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
 
   const projectId = params.id as string;
 
-  const loadProject = async () => {
-    const res = await fetch(`/api/projects/${projectId}`);
-    const data = await res.json();
-    if (data.project) setProject(data.project);
-  };
-
+  const loadProject = async () => { const r = await fetch(`/api/projects/${projectId}`); const d = await r.json(); if (d.project) setProject(d.project); return d.project ?? null; };
   const loadApplications = async () => {
-    const res = await fetch(`/api/projects/${projectId}/applications`);
-    const data = await res.json();
-    if (data.applicants) setApplicants(data.applicants);
+    const r = await fetch(`/api/projects/${projectId}/applications`);
+    if (r.ok) { const d = await r.json(); if (d.applicants) { setApplicants(d.applicants); setIsOwner(true); return true; } }
+    return false;
   };
 
   useEffect(() => {
-    const init = async () => {
-      try { await loadProject(); } finally { setLoading(false); }
-    };
+    const init = async () => { try { await Promise.all([loadProject(), loadApplications()]); } finally { setLoading(false); } };
     init();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [projectId]);
-
-  useEffect(() => {
-    if (project?.is_owner) loadApplications();
-  }, [project?.is_owner]);
 
   const handleApply = async () => {
     setApplying(true);
-    try {
-      const res = await fetch(`/api/projects/${projectId}/apply`, { method: 'POST' });
-      const data = await res.json();
-      if (!res.ok) showToast(data.error || 'Gagal melamar', 'error');
-      else { showToast(data.message, 'success'); await loadProject(); }
-    } catch { showToast('Koneksi gagal', 'error'); }
-    finally { setApplying(false); }
+    try { const r = await fetch(`/api/projects/${projectId}/apply`, { method: 'POST' }); const d = await r.json(); if (!r.ok) showToast(d.error || 'Gagal melamar', 'error'); else { showToast(d.message, 'success'); await loadProject(); } }
+    catch { showToast('Koneksi gagal', 'error'); } finally { setApplying(false); }
   };
-
   const handleCancelApply = async () => {
-    try {
-      await fetch(`/api/projects/${projectId}/apply`, { method: 'DELETE' });
-      showToast('Lamaran dibatalkan', 'info');
-      await loadProject();
-    } catch { showToast('Koneksi gagal', 'error'); }
+    try { await fetch(`/api/projects/${projectId}/apply`, { method: 'DELETE' }); showToast('Lamaran dibatalkan', 'info'); await loadProject(); }
+    catch { showToast('Koneksi gagal', 'error'); }
   };
-
   const handleRespond = async (applicantId: string, action: 'accept' | 'reject') => {
     setResponding(applicantId);
     try {
-      const res = await fetch(`/api/projects/${projectId}/applications`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ applicantId, action }),
-      });
-      const data = await res.json();
-      if (!res.ok) showToast(data.error || 'Gagal', 'error');
-      else { showToast(data.message, 'success'); await Promise.all([loadProject(), loadApplications()]); }
-    } catch { showToast('Koneksi gagal', 'error'); }
-    finally { setResponding(null); }
+      const r = await fetch(`/api/projects/${projectId}/applications`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ applicantId, action }) });
+      const d = await r.json();
+      if (!r.ok) showToast(d.error || 'Gagal', 'error'); else { showToast(d.message, 'success'); await Promise.all([loadProject(), loadApplications()]); }
+    } catch { showToast('Koneksi gagal', 'error'); } finally { setResponding(null); }
   };
-
   const handleClose = async () => {
-    if (!confirm('Tutup project ini? Project akan hilang dari daftar aktif.')) return;
+    if (!confirm('Tutup project ini?')) return;
     setClosing(true);
-    try {
-      const res = await fetch(`/api/projects/${projectId}`, { method: 'DELETE' });
-      const data = await res.json();
-      if (!res.ok) showToast(data.error || 'Gagal menutup project', 'error');
-      else { showToast('Project ditutup', 'info'); setTimeout(() => router.push('/projects'), 800); }
-    } catch { showToast('Koneksi gagal', 'error'); }
-    finally { setClosing(false); }
+    try { const r = await fetch(`/api/projects/${projectId}`, { method: 'DELETE' }); const d = await r.json(); if (!r.ok) showToast(d.error || 'Gagal', 'error'); else { showToast('Project ditutup', 'info'); setTimeout(() => router.push('/projects'), 800); } }
+    catch { showToast('Koneksi gagal', 'error'); } finally { setClosing(false); }
   };
 
-  if (loading) return <><Navbar /><PageLoading /></>;
+  if (loading) return <><AppHeader /><PageLoading /></>;
   if (!project) return (
-    <><Navbar />
-      <main style={{ paddingTop: '80px', minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-        <div style={{ textAlign: 'center' }}>
-          <div style={{ fontSize: '48px', marginBottom: '16px' }}>😕</div>
-          <h2 style={{ fontSize: '20px', fontWeight: '700' }}>Project tidak ditemukan</h2>
-          <Link href="/projects"><button className="btn-primary" style={{ marginTop: '16px' }}>← Kembali</button></Link>
+    <><AppHeader />
+      <main style={{ paddingTop: 56, minHeight: '100vh', background: S.bg, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <div style={{ textAlign: 'center', fontFamily: S.font }}>
+          <div style={{ fontSize: 40, marginBottom: 14 }}>😕</div>
+          <h2 style={{ fontFamily: S.serif, fontSize: 24, fontWeight: 400, color: '#1a1a1a', marginBottom: 16 }}>Project tidak ditemukan</h2>
+          <Link href="/projects"><button style={{ padding: '10px 22px', background: '#1a1a1a', color: S.bg, border: S.border, borderRadius: 6, fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: S.font }}>← Kembali</button></Link>
         </div>
       </main>
     </>
   );
 
+  const ownerView = isOwner || project.is_owner;
+  const btnPrimary: React.CSSProperties = { padding: '10px 22px', background: '#1a1a1a', color: S.bg, border: '1.5px solid #1a1a1a', borderRadius: 6, fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: S.font, display: 'flex', alignItems: 'center', gap: 8 };
+  const btnSecondary: React.CSSProperties = { padding: '10px 18px', background: 'transparent', color: '#555', border: '1px solid #ccc8c0', borderRadius: 6, fontSize: 13, fontWeight: 500, cursor: 'pointer', fontFamily: S.font };
+
   return (
     <>
       {toast && <Toast message={toast.message} type={toast.type} onClose={hideToast} />}
-      <Navbar />
-      <main style={{ paddingTop: '80px', minHeight: '100vh' }}>
-        <div style={{ maxWidth: '900px', margin: '0 auto', padding: '40px 24px' }}>
+      <AppHeader />
+      <main style={{ paddingTop: 56, minHeight: '100vh', background: S.bg, fontFamily: S.font }}>
+        <div style={{ maxWidth: 900, margin: '0 auto', padding: '0 28px' }}>
 
-          <Link href="/projects" style={{ textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '6px', color: 'var(--text-secondary)', fontSize: '14px', marginBottom: '24px', transition: 'color 0.2s' }}>
-            ← Kembali ke Projects
-          </Link>
-
-          {/* Header */}
-          <div className="glass" style={{ padding: '36px', marginBottom: '20px', background: 'linear-gradient(135deg, rgba(108,99,255,0.1), rgba(0,212,255,0.05))', border: '1px solid rgba(108,99,255,0.2)', position: 'relative', overflow: 'hidden' }}>
-            <div style={{ position: 'absolute', top: '-40px', right: '-40px', width: '180px', height: '180px', borderRadius: '50%', background: 'radial-gradient(circle, rgba(108,99,255,0.12) 0%, transparent 70%)' }} />
-
-            <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', flexWrap: 'wrap', gap: '16px', marginBottom: '20px' }}>
-              <div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '10px', flexWrap: 'wrap' }}>
-                  {project.bidang && (
-                    <span style={{ fontSize: '12px', fontWeight: '600', color: 'var(--purple-light)', background: 'rgba(108,99,255,0.15)', padding: '4px 10px', borderRadius: '999px' }}>
-                      {project.bidang}
-                    </span>
-                  )}
-                  {project.rumpun && (
-                    <span style={{ fontSize: '12px', fontWeight: '600', color: '#00d4ff', background: 'rgba(0,212,255,0.1)', padding: '4px 10px', borderRadius: '999px' }}>
-                      {project.rumpun}
-                    </span>
-                  )}
-                  <span style={{ fontSize: '11px', fontWeight: '600', color: project.status === 'open' ? '#00e5a0' : 'var(--text-muted)', background: project.status === 'open' ? 'rgba(0,229,160,0.1)' : 'rgba(255,255,255,0.05)', padding: '4px 10px', borderRadius: '999px', display: 'flex', alignItems: 'center', gap: '5px' }}>
-                    <span style={{ width: '5px', height: '5px', borderRadius: '50%', background: 'currentColor', display: 'inline-block' }} />
-                    {project.status === 'open' ? 'Open Recruitment' : 'Closed'}
-                  </span>
-                </div>
-                <h1 style={{ fontSize: '26px', fontWeight: '800', marginBottom: '8px', fontFamily: "'Plus Jakarta Sans', sans-serif" }}>{project.judul}</h1>
-                <p style={{ color: 'var(--text-secondary)', fontSize: '14px' }}>
-                  Dibuat oleh <strong style={{ color: 'var(--text-primary)' }}>{project.owner_nama}</strong>
-                  {' · '}{project.member_count} anggota · {project.applicant_count} pelamar
-                </p>
-              </div>
-
-              <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
-                {project.is_owner && project.status === 'open' && (
-                  <button onClick={handleClose} disabled={closing} style={{ background: 'rgba(255,107,157,0.15)', border: '1px solid rgba(255,107,157,0.3)', borderRadius: '10px', padding: '10px 18px', fontSize: '13px', fontWeight: '600', color: '#ff6b9d', cursor: closing ? 'not-allowed' : 'pointer', display: 'flex', alignItems: 'center', gap: '6px', opacity: closing ? 0.7 : 1 }}>
-                    {closing ? <LoadingSpinner size={14} /> : '🔒'} Tutup Project
-                  </button>
-                )}
-                {!project.is_owner && !project.is_member && !project.is_applicant && project.status === 'open' && (
-                  <button id="apply-project-btn" onClick={handleApply} disabled={applying} style={{ background: 'linear-gradient(135deg, #6c63ff, #00d4ff)', color: 'white', border: 'none', borderRadius: '10px', padding: '10px 24px', fontSize: '14px', fontWeight: '700', cursor: applying ? 'not-allowed' : 'pointer', display: 'flex', alignItems: 'center', gap: '8px', boxShadow: '0 4px 20px rgba(108,99,255,0.3)', opacity: applying ? 0.7 : 1 }}>
-                    {applying ? <LoadingSpinner size={16} /> : '📝'} {applying ? 'Mengirim...' : 'Lamar Project'}
-                  </button>
-                )}
-                {project.is_applicant && (
-                  <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-                    <div style={{ background: 'rgba(255,193,7,0.1)', border: '1px solid rgba(255,193,7,0.3)', borderRadius: '10px', padding: '10px 18px', fontSize: '13px', fontWeight: '600', color: '#ffc107' }}>⏳ Menunggu Konfirmasi</div>
-                    <button onClick={handleCancelApply} style={{ background: 'rgba(255,107,157,0.1)', border: '1px solid rgba(255,107,157,0.2)', borderRadius: '10px', padding: '10px 14px', fontSize: '12px', fontWeight: '600', color: '#ff6b9d', cursor: 'pointer' }}>Batalkan</button>
-                  </div>
-                )}
-                {project.is_member && !project.is_owner && (
-                  <div style={{ background: 'rgba(0,229,160,0.1)', border: '1px solid rgba(0,229,160,0.3)', borderRadius: '10px', padding: '10px 18px', fontSize: '13px', fontWeight: '600', color: '#00e5a0' }}>✅ Kamu Anggota</div>
-                )}
-              </div>
-            </div>
-
-            {project.deskripsi && <p style={{ color: 'var(--text-secondary)', fontSize: '15px', lineHeight: '1.7' }}>{project.deskripsi}</p>}
+          <div style={{ padding: '20px 0 0' }}>
+            <Link href="/projects" style={{ textDecoration: 'none', fontSize: 13, color: '#888', display: 'inline-flex', alignItems: 'center', gap: 6 }}>← Kembali ke Projects</Link>
           </div>
 
-          {/* Kontak owner — muncul setelah lamaran diterima */}
-          {project.show_owner_contact && !project.is_owner && (
-            <div className="glass" style={{ padding: '20px', marginBottom: '20px', background: 'rgba(0,229,160,0.06)', border: '1px solid rgba(0,229,160,0.25)' }}>
-              <h3 style={{ fontSize: '15px', fontWeight: '700', marginBottom: '12px', color: '#00e5a0' }}>🎉 Lamaranmu Diterima! Kontak pemilik project:</h3>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                <img src={project.owner.avatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${project.owner.id}`} alt={project.owner.nama} style={{ width: '44px', height: '44px', borderRadius: '12px', objectFit: 'cover' }} />
+          {/* Header */}
+          <div style={{ padding: '24px 0', borderBottom: S.border }}>
+            <div style={{ display: 'flex', gap: 6, marginBottom: 12, flexWrap: 'wrap' }}>
+              {project.bidang && <Tag label={project.bidang} />}
+              {project.rumpun && <Tag label={project.rumpun} color="#7627bb" bg="#f3e8ff" />}
+              <Tag label={project.status === 'open' ? 'Open Recruitment' : 'Closed'} color={project.status === 'open' ? '#137333' : '#888'} bg={project.status === 'open' ? '#e6f4ea' : '#ede8e1'} />
+            </div>
+            <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap' }}>
+              <div>
+                <h1 style={{ fontFamily: S.serif, fontSize: 32, fontWeight: 400, color: '#1a1a1a', letterSpacing: '-0.02em', marginBottom: 8 }}>{project.judul}</h1>
+                <p style={{ fontSize: 13, color: '#888' }}>Dibuat oleh <strong style={{ color: '#1a1a1a' }}>{project.owner_nama}</strong> · {project.member_count} anggota · {project.applicant_count} pelamar</p>
+              </div>
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                {ownerView && project.status === 'open' && <button onClick={handleClose} disabled={closing} style={{ ...btnSecondary, color: '#c0392b', borderColor: '#c0392b', opacity: closing ? 0.6 : 1 }}>{closing ? <LoadingSpinner size={13} /> : '🔒'} Tutup Project</button>}
+                {!ownerView && !project.is_member && !project.is_applicant && project.status === 'open' && (
+                  <button onClick={handleApply} disabled={applying} style={{ ...btnPrimary, opacity: applying ? 0.6 : 1 }}>{applying ? <LoadingSpinner size={14} /> : '📝'} {applying ? 'Mengirim...' : 'Lamar Project'}</button>
+                )}
+                {project.is_applicant && !ownerView && (
+                  <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                    <div style={{ padding: '10px 16px', background: '#fef7e0', border: '1px solid #f9ab00', color: '#b06000', borderRadius: 6, fontSize: 13, fontWeight: 600 }}>⏳ Menunggu Konfirmasi</div>
+                    <button onClick={handleCancelApply} style={{ ...btnSecondary, color: '#c0392b', borderColor: '#c0392b' }}>Batalkan</button>
+                  </div>
+                )}
+                {project.is_member && !ownerView && <div style={{ padding: '10px 16px', background: '#e6f4ea', border: '1px solid #34a853', color: '#137333', borderRadius: 6, fontSize: 13, fontWeight: 600 }}>✅ Kamu Anggota</div>}
+              </div>
+            </div>
+            {project.deskripsi && <p style={{ fontSize: 14, color: '#555', lineHeight: 1.7, marginTop: 16 }}>{project.deskripsi}</p>}
+          </div>
+
+          {/* Kontak owner setelah diterima */}
+          {project.show_owner_contact && !ownerView && (
+            <div style={{ margin: '20px 0', padding: 20, background: '#e6f4ea', border: '1.5px solid #137333', borderRadius: 10 }}>
+              <p style={{ fontSize: 13, fontWeight: 700, color: '#137333', marginBottom: 12 }}>🎉 Lamaranmu Diterima! Kontak pemilik project:</p>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                <Avatar name={project.owner.nama} size={40} />
                 <div>
-                  <p style={{ fontWeight: '700', fontSize: '15px' }}>{project.owner.nama}</p>
-                  <a href={`mailto:${project.owner.email}`} style={{ color: '#00d4ff', fontSize: '14px', textDecoration: 'none' }}>📧 {project.owner.email}</a>
+                  <p style={{ fontWeight: 700, fontSize: 14, color: '#1a1a1a', marginBottom: 3 }}>{project.owner.nama}</p>
+                  <a href={`mailto:${project.owner.email}`} style={{ fontSize: 13, color: '#137333', textDecoration: 'none', fontWeight: 600 }}>📧 {project.owner.email}</a>
                 </div>
               </div>
             </div>
           )}
 
-          {/* Skills Needed */}
+          {/* Skills */}
           {project.skills_needed.length > 0 && (
-            <div className="glass" style={{ padding: '24px', marginBottom: '20px' }}>
-              <h2 style={{ fontSize: '16px', fontWeight: '700', marginBottom: '14px' }}>🎯 Skills yang Dibutuhkan</h2>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
-                {project.skills_needed.map((skill) => <SkillBadge key={skill} skill={skill} />)}
+            <div style={{ padding: '20px 0', borderBottom: S.border }}>
+              <p style={{ fontSize: 11, fontWeight: 600, color: '#555', textTransform: 'uppercase' as const, letterSpacing: '0.08em', marginBottom: 10 }}>Skills yang Dibutuhkan</p>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                {project.skills_needed.map(s => <Tag key={s} label={s} color="#1a1a1a" bg="#e8e3dc" />)}
               </div>
             </div>
           )}
 
-          {/* Panel Pelamar — khusus owner */}
-          {project.is_owner && (
-            <div className="glass" style={{ padding: '24px', marginBottom: '20px', border: '1px solid rgba(108,99,255,0.2)' }}>
-              <h2 style={{ fontSize: '16px', fontWeight: '700', marginBottom: '18px' }}>📋 Pelamar ({applicants.length})</h2>
-              {applicants.length === 0 ? (
-                <p style={{ color: 'var(--text-muted)', fontSize: '14px' }}>Belum ada yang melamar.</p>
-              ) : (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                  {applicants.map((applicant) => (
-                    <div key={applicant.id} style={{ padding: '16px', borderRadius: '12px', background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.07)', display: 'flex', alignItems: 'center', gap: '14px', flexWrap: 'wrap' }}>
-                      <img src={applicant.avatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${applicant.id}`} alt={applicant.nama} style={{ width: '44px', height: '44px', borderRadius: '12px', objectFit: 'cover', flexShrink: 0 }} />
-                      <div style={{ flex: 1, minWidth: '160px' }}>
-                        <p style={{ fontWeight: '700', fontSize: '14px', marginBottom: '2px' }}>{applicant.nama}</p>
-                        <p style={{ fontSize: '12px', color: 'var(--text-muted)' }}>{applicant.jurusan}{applicant.rumpun ? ` · ${applicant.rumpun}` : ''}</p>
-                        <p style={{ fontSize: '12px', color: '#00d4ff', marginTop: '2px' }}>📧 {applicant.email}</p>
-                        {applicant.skills.length > 0 && (
-                          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px', marginTop: '6px' }}>
-                            {applicant.skills.slice(0, 4).map((s) => <SkillBadge key={s} skill={s} size="sm" />)}
-                          </div>
-                        )}
-                      </div>
-                      <div style={{ display: 'flex', gap: '8px', flexShrink: 0 }}>
-                        <button onClick={() => handleRespond(applicant.id, 'accept')} disabled={responding === applicant.id} style={{ background: 'linear-gradient(135deg, #00e5a0, #00d4ff)', color: '#0a1628', border: 'none', borderRadius: '8px', padding: '8px 16px', fontSize: '13px', fontWeight: '700', cursor: responding === applicant.id ? 'not-allowed' : 'pointer', opacity: responding === applicant.id ? 0.7 : 1, display: 'flex', alignItems: 'center', gap: '4px' }}>
-                          {responding === applicant.id ? <LoadingSpinner size={12} /> : '✓'} Terima
-                        </button>
-                        <button onClick={() => handleRespond(applicant.id, 'reject')} disabled={responding === applicant.id} style={{ background: 'rgba(255,107,157,0.15)', border: '1px solid rgba(255,107,157,0.3)', borderRadius: '8px', padding: '8px 16px', fontSize: '13px', fontWeight: '600', color: '#ff6b9d', cursor: responding === applicant.id ? 'not-allowed' : 'pointer' }}>
-                          ✕ Tolak
-                        </button>
-                      </div>
-                    </div>
-                  ))}
+          {/* Panel Pelamar — owner */}
+          {ownerView && (
+            <div style={{ margin: '20px 0', background: S.bg, border: S.border, borderRadius: 10, overflow: 'hidden', boxShadow: '3px 3px 0 #1a1a1a' }}>
+              <div style={{ padding: '16px 20px', background: S.card, borderBottom: S.border, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                  <span style={{ fontFamily: S.serif, fontSize: 18, fontWeight: 400, color: '#1a1a1a' }}>📋 Daftar Pelamar</span>
+                  <span style={{ background: applicants.length > 0 ? '#1a1a1a' : '#ccc8c0', color: applicants.length > 0 ? S.bg : '#888', fontSize: 12, fontWeight: 700, padding: '1px 8px', borderRadius: 100, fontFamily: S.font }}>{applicants.length}</span>
                 </div>
-              )}
+                <button onClick={async () => { setRefreshing(true); await loadApplications(); setRefreshing(false); showToast('Diperbarui', 'success'); }} disabled={refreshing} style={{ ...btnSecondary, padding: '6px 12px', fontSize: 12, display: 'flex', alignItems: 'center', gap: 6 }}>
+                  {refreshing ? <LoadingSpinner size={11} /> : '🔄'} Refresh
+                </button>
+              </div>
+
+              <div style={{ padding: '16px 20px' }}>
+                {applicants.length === 0 ? (
+                  <div style={{ textAlign: 'center', padding: '28px 0', color: '#888', fontSize: 13 }}>
+                    <div style={{ fontSize: 28, marginBottom: 8 }}>📭</div>
+                    Belum ada pelamar. Klik Refresh jika baru ada yang mendaftar.
+                  </div>
+                ) : (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                    {applicants.map(applicant => (
+                      <div key={applicant.id} style={{ background: S.card, border: '1px solid #ccc8c0', borderRadius: 8, padding: '14px 16px', display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
+                        <Avatar name={applicant.nama} size={40} />
+                        <div style={{ flex: 1, minWidth: 160 }}>
+                          <p style={{ fontWeight: 700, fontSize: 14, color: '#1a1a1a', marginBottom: 2 }}>{applicant.nama}</p>
+                          <p style={{ fontSize: 12, color: '#888', marginBottom: 2 }}>{applicant.jurusan}{applicant.rumpun ? ` · ${applicant.rumpun}` : ''}</p>
+                          <a href={`mailto:${applicant.email}`} style={{ fontSize: 12, color: '#137333', textDecoration: 'none', fontWeight: 600 }}>📧 {applicant.email}</a>
+                          {applicant.skills.length > 0 && (
+                            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4, marginTop: 6 }}>
+                              {applicant.skills.slice(0, 4).map(s => <Tag key={s} label={s} color="#1a1a1a" bg="#e8e3dc" />)}
+                            </div>
+                          )}
+                        </div>
+                        <div style={{ display: 'flex', gap: 8, flexShrink: 0 }}>
+                          <button onClick={() => handleRespond(applicant.id, 'accept')} disabled={responding === applicant.id} style={{ ...btnPrimary, background: '#137333', borderColor: '#137333', minWidth: 90, justifyContent: 'center', opacity: responding === applicant.id ? 0.6 : 1 }}>
+                            {responding === applicant.id ? <LoadingSpinner size={12} /> : '✓'} Terima
+                          </button>
+                          <button onClick={() => handleRespond(applicant.id, 'reject')} disabled={responding === applicant.id} style={{ ...btnSecondary, color: '#c0392b', borderColor: '#c0392b' }}>✕ Tolak</button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
             </div>
           )}
 
-          {/* Members */}
-          <div className="glass" style={{ padding: '24px' }}>
-            <h2 style={{ fontSize: '16px', fontWeight: '700', marginBottom: '18px' }}>👥 Anggota ({project.member_count})</h2>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: '12px' }}>
-              {project.members.map((member) => (
-                <div key={member.id} className="card-hover" style={{ padding: '14px', borderRadius: '12px', background: 'rgba(255,255,255,0.03)', border: member.id === project.owner_id ? '1px solid rgba(108,99,255,0.3)' : '1px solid rgba(255,255,255,0.06)', display: 'flex', alignItems: 'center', gap: '12px' }}>
-                  <img src={member.avatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${member.id}`} alt={member.nama} style={{ width: '40px', height: '40px', borderRadius: '10px', objectFit: 'cover' }} />
+          {/* Anggota */}
+          <div style={{ padding: '20px 0 60px' }}>
+            <p style={{ fontSize: 11, fontWeight: 600, color: '#555', textTransform: 'uppercase' as const, letterSpacing: '0.08em', marginBottom: 12 }}>Anggota ({project.member_count})</p>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(200px,1fr))', gap: 10 }}>
+              {project.members.map(m => (
+                <div key={m.id} style={{ background: S.bg, border: m.id === project.owner_id ? S.border : '1px solid #ccc8c0', borderRadius: 8, padding: '12px 14px', display: 'flex', alignItems: 'center', gap: 10 }}>
+                  <Avatar name={m.nama} size={34} />
                   <div style={{ flex: 1, minWidth: 0 }}>
-                    <p style={{ fontWeight: '600', fontSize: '13px', marginBottom: '2px', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                      {member.nama}
-                      {member.id === project.owner_id && <span style={{ fontSize: '10px', color: 'var(--purple-light)', background: 'rgba(108,99,255,0.15)', padding: '1px 6px', borderRadius: '999px' }}>Owner</span>}
-                    </p>
-                    <p style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{member.jurusan}</p>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 2 }}>
+                      <p style={{ fontWeight: 600, fontSize: 13, color: '#1a1a1a', margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{m.nama}</p>
+                      {m.id === project.owner_id && <Tag label="Owner" color="#1a1a1a" bg="#ede8e1" />}
+                    </div>
+                    <p style={{ fontSize: 11, color: '#888', margin: 0 }}>{m.jurusan}</p>
                   </div>
                 </div>
               ))}

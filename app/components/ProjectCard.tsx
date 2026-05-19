@@ -9,10 +9,13 @@ interface Project {
   deskripsi: string;
   owner_id: string;
   owner_nama: string;
+  bidang: string;
   kategori: string;
+  rumpun: string;
   status: string;
   skills_needed: string[];
   member_count: number;
+  applicant_count: number;
   created_at: string;
 }
 
@@ -71,8 +74,16 @@ export default function ProjectCard({ project, showJoinBtn = true }: ProjectCard
               fontSize: '10px', fontWeight: '600', color: '#888',
               textTransform: 'uppercase', letterSpacing: '0.08em',
             }}>
-              {project.kategori}
+              {project.bidang || project.kategori}
             </span>
+            {project.rumpun && (
+              <span style={{
+                fontSize: '10px', fontWeight: '600', color: '#1967d2',
+                background: '#e8f0fe', padding: '2px 7px', borderRadius: '999px',
+              }}>
+                {project.rumpun}
+              </span>
+            )}
             {project.status === 'open' && (
               <span style={{
                 display: 'inline-flex', alignItems: 'center', gap: '4px',
@@ -144,7 +155,7 @@ export default function ProjectCard({ project, showJoinBtn = true }: ProjectCard
       }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '12px', color: '#999' }}>
           <span>👥</span>
-          <span>{project.member_count} anggota</span>
+          <span>{project.member_count} anggota{project.applicant_count ? ` · ${project.applicant_count} pelamar` : ''}</span>
         </div>
         {showJoinBtn && project.status === 'open' && (
           <Link href={`/projects/${project.id}`}>
