@@ -7,7 +7,7 @@ export async function GET(req: NextRequest) {
     const userId = await getUserFromRequest(req);
     if (!userId) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
-    const profile = await redis.hgetall(`user:${userId}:profile`);
+    const profile = (await redis.hgetall(`user:${userId}:profile`)) as any;
     if (!profile || !profile.id) return NextResponse.json({ error: 'User tidak ditemukan' }, { status: 404 });
 
     const projectIds = await redis.smembers(`user:${userId}:projects`);
@@ -38,7 +38,7 @@ export async function PUT(req: NextRequest) {
 
     const { nama, jurusan, rumpun, bio, skills } = await req.json();
 
-    const existingProfile = await redis.hgetall(`user:${userId}:profile`);
+    const existingProfile = (await redis.hgetall(`user:${userId}:profile`)) as any;
     if (!existingProfile || !existingProfile.id)
       return NextResponse.json({ error: 'User tidak ditemukan' }, { status: 404 });
 

@@ -11,13 +11,13 @@ export async function POST(req: NextRequest) {
     }
 
     // Ambil user_id dari email
-    const userId = await redis.get(`email:${email.toLowerCase()}`);
+    const userId = (await redis.get(`email:${email.toLowerCase()}`)) as string;
     if (!userId) {
       return NextResponse.json({ error: 'Email atau password salah' }, { status: 401 });
     }
 
     // Ambil profil dari Redis Hash
-    const profile = await redis.hgetall(`user:${userId}:profile`);
+    const profile = (await redis.hgetall(`user:${userId}:profile`)) as any;
     if (!profile || !profile.password_hash) {
       return NextResponse.json({ error: 'Email atau password salah' }, { status: 401 });
     }

@@ -8,7 +8,7 @@ export async function GET(
   try {
     const { id } = await params;
 
-    const profile = await redis.hgetall(`user:${id}:profile`);
+    const profile = (await redis.hgetall(`user:${id}:profile`)) as any;
     if (!profile || !profile.id) {
       return NextResponse.json({ error: 'User tidak ditemukan' }, { status: 404 });
     }

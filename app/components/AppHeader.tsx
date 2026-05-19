@@ -99,7 +99,6 @@ export default function AppHeader() {
     { href: '/dashboard', label: 'Dashboard' },
     { href: '/projects', label: 'Cari Project' },
     { href: '/projects/create', label: 'Buat Project' },
-    { href: '/match', label: 'Cari Match' },
   ];
 
   const isActive = (href: string) => {
@@ -131,37 +130,56 @@ export default function AppHeader() {
       position: 'sticky',
       top: 0,
       zIndex: 200,
-      boxShadow: '0 1px 0 rgba(255,255,255,0.06)'
+      boxShadow: '0 1px 0 rgba(255,255,255,0.06)',
+      fontFamily: "'Helvetica Neue', Helvetica, Arial, sans-serif",
     }}>
-      <Link href="/dashboard" style={{ display: 'flex', alignItems: 'center', gap: 10, textDecoration: 'none', flexShrink: 0 }}>
-        <img src="/images/Logo.png" alt="WC" style={{ height: 32, objectFit: 'contain' }}
-          onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
-        <span style={{
-          fontFamily: fontLoaded ? "'Neuton', Georgia, serif" : 'Georgia, serif',
-          fontWeight: 400, fontSize: 22, color: '#ffffff', letterSpacing: '-0.3px'
-        }}>WeCollab</span>
-      </Link>
+      {/* Logo on the far left */}
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10, position: 'absolute', left: 24, top: 0, bottom: 0 }}>
+        <Link href="/dashboard" style={{ display: 'flex', alignItems: 'center', gap: 10, textDecoration: 'none' }}>
+          <img src="/images/Logo.png" alt="WC Logo" style={{ height: 32, objectFit: 'contain' }}
+            onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
+          <span style={{
+            fontFamily: fontLoaded ? "'Neuton', Georgia, serif" : 'Georgia, serif',
+            fontWeight: 400, fontSize: 22, color: '#ffffff', letterSpacing: '-0.3px'
+          }}>WeCollab</span>
+        </Link>
+      </div>
 
-      <nav style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4, height: '100%' }}>
-        {navLinks.map(link => {
-          const active = isActive(link.href);
-          return (
-            <Link key={link.href} href={link.href} style={{
-              padding: '6px 14px', borderRadius: 8,
-              background: active ? '#ffffff' : 'transparent',
-              color: active ? '#1a1a1a' : 'rgba(255,255,255,0.75)',
-              fontWeight: active ? 600 : 500, fontSize: 13,
-              fontFamily: "'Helvetica Neue', Helvetica, Arial, sans-serif",
-              textDecoration: 'none', display: 'flex', alignItems: 'center',
-              height: 34, transition: 'all 0.15s ease', whiteSpace: 'nowrap'
-            }}>
-              {link.label}
-            </Link>
-          );
-        })}
-      </nav>
+      {/* Centered navigation container aligned to left of container */}
+      <div style={{
+        width: "100%",
+        maxWidth: 1100,
+        margin: "0 auto",
+        padding: "0 24px",
+        display: "flex",
+        alignItems: "center",
+        height: "100%"
+      }}>
+        <nav style={{ display: 'flex', alignItems: 'center', gap: 8, height: '100%' }}>
+          {navLinks.map(link => {
+            const active = isActive(link.href);
+            return (
+              <Link key={link.href} href={link.href} style={{ textDecoration: "none" }}>
+                <span style={{
+                  padding: '6px 16px', borderRadius: 8,
+                  background: active ? '#ffffff' : 'transparent',
+                  color: active ? '#1a1a1a' : 'rgba(255,255,255,0.8)',
+                  fontWeight: active ? 600 : 500, fontSize: 13,
+                  fontFamily: "'Helvetica Neue', Helvetica, Arial, sans-serif",
+                  display: 'flex', alignItems: 'center', justifyContent: 'center',
+                  height: 34, transition: 'all 0.15s ease', whiteSpace: 'nowrap',
+                  cursor: 'pointer'
+                }}>
+                  {link.label}
+                </span>
+              </Link>
+            );
+          })}
+        </nav>
+      </div>
 
-      <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexShrink: 0 }}>
+      {/* Right controls on the far right */}
+      <div style={{ position: "absolute", right: 24, top: 0, bottom: 0, display: 'flex', alignItems: 'center', gap: 12 }}>
         {/* Notification Bell */}
         <div ref={notifRef} style={{ position: 'relative' }}>
           <button onClick={handleOpenNotif} style={{
@@ -264,7 +282,6 @@ export default function AppHeader() {
                 { label: '📊 Dashboard', href: '/dashboard' },
                 { label: '👤 Profil Saya', href: '/profile' },
                 { label: '📁 Project Saya', href: '/projects' },
-                { label: '🔍 Cari Match', href: '/match' },
               ].map(item => (
                 <Link key={item.href} href={item.href}
                   onClick={() => setDropdownOpen(false)}

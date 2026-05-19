@@ -351,18 +351,6 @@ export default function DashboardPage() {
               </div>
             </div>
 
-            {/* Quick Actions */}
-            <div style={{ display: "flex", gap: 12 }}>
-              {[
-                { label: "🔍 Cari Project", route: '/projects', bg: "#1967d2", color: "#fff", border: "none" },
-                { label: "✨ Buat Project", route: '/projects/create', bg: "#fff", color: "#1967d2", border: "1.5px solid #1967d2" },
-                { label: "🤝 Cari Rekan",   route: '/match',           bg: "#fff", color: "#137333", border: "1.5px solid #137333" },
-              ].map(b => (
-                <button key={b.route} onClick={() => router.push(b.route)} style={{ background: b.bg, color: b.color, border: b.border, borderRadius: 10, padding: "12px 24px", fontSize: 14, fontWeight: 600, cursor: "pointer", fontFamily: "inherit", transition: "all 0.15s", boxShadow: b.bg === "#1967d2" ? "0 2px 8px rgba(25,103,210,0.25)" : "none" }}>
-                  {b.label}
-                </button>
-              ))}
-            </div>
 
             {/* 2-col grid */}
             <div style={{ display: "grid", gridTemplateColumns: "1fr 360px", gap: 24 }}>
@@ -507,17 +495,6 @@ export default function DashboardPage() {
                   ))}
                 </div>
 
-                {/* Profile link */}
-                <div onClick={() => router.push('/profile')} style={{ background: "#fff", borderRadius: 12, border: "1px solid #e8eaed", padding: "14px 16px", boxShadow: "0 1px 3px rgba(0,0,0,0.05)", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "space-between", transition: "background 0.15s" }} onMouseEnter={e => (e.currentTarget.style.background = "#f8f9fa")} onMouseLeave={e => (e.currentTarget.style.background = "#fff")}>
-                  <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                    <span style={{ fontSize: 18 }}>👤</span>
-                    <div>
-                      <div style={{ fontSize: 13, fontWeight: 600, color: "#202124" }}>Edit Profil Lengkap</div>
-                      <div style={{ fontSize: 11, color: "#80868b" }}>Ubah informasi & jurusan</div>
-                    </div>
-                  </div>
-                  <span style={{ color: "#1967d2", fontSize: 16 }}>→</span>
-                </div>
               </div>
             </div>
           </div>

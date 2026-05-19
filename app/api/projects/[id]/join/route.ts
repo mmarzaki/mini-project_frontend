@@ -32,7 +32,10 @@ export async function POST(
     await redis.sadd(`user:${userId}:projects`, projectId);
 
     // Ambil detail project untuk notifikasi
-    const projectInfo = await redis.hgetall(`project:${projectId}:info`);
+    const projectInfo = (await redis.hgetall(`project:${projectId}:info`)) as any;
+    if (!projectInfo) {
+      return NextResponse.json({ error: 'Project tidak ditemukan' }, { status: 404 });
+    }
     const ownerId = projectInfo.owner_id;
     const joinerNama = await redis.hget(`user:${userId}:info`, 'nama') || 'Seseorang';
 

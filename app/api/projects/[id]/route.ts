@@ -12,7 +12,7 @@ export async function GET(
 
     const currentUserId = await getUserFromRequest(req);
 
-    const info = await redis.hgetall(`project:${id}:info`);
+    const info = (await redis.hgetall(`project:${id}:info`)) as any;
     if (!info || Object.keys(info).length === 0 || !info.id)
       return NextResponse.json({ error: 'Project tidak ditemukan' }, { status: 404 });
 
@@ -24,14 +24,14 @@ export async function GET(
 
     try { memberIds = await redis.smembers(`project:${id}:members`); } catch (_) {}
     try { skillsNeeded = await redis.smembers(`project:${id}:skills_needed`); } catch (_) {}
-    try { if (info.owner_id) ownerProfile = await redis.hgetall(`user:${info.owner_id}:profile`); } catch (_) {}
+    try { if (info.owner_id) ownerProfile = (await redis.hgetall(`user:${info.owner_id}:profile`)) as any; } catch (_) {}
     try { applicantIds = await redis.smembers(`project:${id}:applicants`); } catch (_) {}
     try { acceptedIds = await redis.smembers(`project:${id}:accepted`); } catch (_) {}
 
     const members: Array<{ id: string; nama: string; jurusan: string; avatar: string; skills: string[] }> = [];
     for (const memberId of memberIds) {
       try {
-        const p = await redis.hgetall(`user:${memberId}:profile`);
+        const p = (await redis.hgetall(`user:${memberId}:profile`)) as any;
         if (p && p.id) members.push({ id: p.id, nama: p.nama ?? '', jurusan: p.jurusan ?? '', avatar: p.avatar ?? '', skills: p.skills ? p.skills.split(',').filter(Boolean) : [] });
       } catch (_) {}
     }
@@ -86,7 +86,7 @@ export async function DELETE(
     if (!userId) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
     const { id: projectId } = await context.params;
-    const info = await redis.hgetall(`project:${projectId}:info`);
+    const info = (await redis.hgetall(`project:${projectId}:info`)) as any;
     if (!info || !info.id) return NextResponse.json({ error: 'Project tidak ditemukan' }, { status: 404 });
     if (info.owner_id !== userId) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
 
@@ -117,7 +117,7 @@ export async function PUT(
     if (!userId) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
     const { id: projectId } = await context.params;
-    const info = await redis.hgetall(`project:${projectId}:info`);
+    const info = (await redis.hgetall(`project:${projectId}:info`)) as any;
     if (!info || !info.id) return NextResponse.json({ error: 'Project tidak ditemukan' }, { status: 404 });
     if (info.owner_id !== userId) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
 
