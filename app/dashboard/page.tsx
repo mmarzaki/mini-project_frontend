@@ -568,7 +568,7 @@ export default function DashboardPage() {
           src="/images/cari_1.png"
           alt="Cari Project Art"
           style={{
-            position: "absolute",
+            position: "fixed",
             right: 40,
             bottom: 40,
             width: 500,
@@ -1286,17 +1286,48 @@ export default function DashboardPage() {
                 {/* Live preview */}
                 {projForm.title && (
                   <div style={{ marginTop: 20, background: "#f8f9fa", borderRadius: 12, border: "1px solid #e8eaed", padding: 20 }}>
-                    <div style={{ fontSize: 11, fontWeight: 600, color: "#80868b", textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: 12 }}>Preview Card</div>
-                    <div style={{ background: "#fff", borderRadius: 8, border: "1px solid #e8eaed", padding: 16 }}>
-                      <div style={{ fontWeight: 600, fontSize: 15, color: "#202124", marginBottom: 4 }}>{projForm.title}</div>
-                      {projForm.category && <span style={{ background: "#e8f0fe", color: "#1967d2", fontSize: 11, fontWeight: 500, padding: "2px 8px", borderRadius: 100 }}>{projForm.category}</span>}
-                      {projForm.desc && <p style={{ fontSize: 13, color: "#5f6368", margin: "8px 0", lineHeight: 1.5 }}>{projForm.desc}</p>}
+                    <div style={{ fontSize: 11, fontWeight: 600, color: "#80868b", textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: 12, textAlign: "center" }}>Preview Card</div>
+                    <div style={{
+                      background: "#fff",
+                      borderRadius: 12,
+                      border: "1px solid #e8eaed",
+                      padding: 20,
+                      boxShadow: "0 1px 3px rgba(0,0,0,0.05)",
+                      maxWidth: 340,
+                      margin: "0 auto"
+                    }}>
+                      <div style={{ display: "flex", alignItems: "flex-start", gap: 10, marginBottom: 10 }}>
+                        <Avatar name={projForm.title} color={getProjectColor(projForm.title)} size={36} />
+                        <div style={{ flex: 1 }}>
+                          <div style={{ fontWeight: 600, fontSize: 14, color: "#202124", lineHeight: 1.3 }}>{projForm.title}</div>
+                          <div style={{ fontSize: 12, color: "#80868b", marginTop: 2 }}>
+                            oleh {user?.nama || "Kamu"} • {projForm.category || "Kategori"}
+                          </div>
+                        </div>
+                      </div>
+                      
                       {projForm.skills.length > 0 && (
-                        <div style={{ display: "flex", flexWrap: "wrap", gap: 5, marginTop: 8 }}>
+                        <div style={{ display: "flex", flexWrap: "wrap", gap: 5, marginBottom: 12 }}>
                           {projForm.skills.map(s => <Tag key={s} label={s} />)}
                         </div>
                       )}
-                      <div style={{ marginTop: 10, fontSize: 12, color: "#137333", fontWeight: 500 }}>🟢 {projForm.slots} slot terbuka</div>
+                      
+                      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginTop: 10 }}>
+                        <span style={{ fontSize: 12, color: "#137333", fontWeight: 500 }}>🟢 {projForm.slots} slot terbuka</span>
+                        <button type="button" style={{
+                          background: "#1967d2",
+                          color: "#fff",
+                          border: "none",
+                          borderRadius: 8,
+                          padding: "6px 14px",
+                          fontSize: 12,
+                          fontWeight: 500,
+                          cursor: "pointer",
+                          fontFamily: "inherit"
+                        }}>
+                          Gabung
+                        </button>
+                      </div>
                     </div>
                   </div>
                 )}

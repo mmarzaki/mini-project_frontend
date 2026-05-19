@@ -86,6 +86,7 @@ export default function ProjectsPage() {
   const [filter, setFilter] = useState("Semua");
   const [selectedProject, setSelectedProject] = useState<Project | null>(null);
   const [joiningMap, setJoiningMap] = useState<Record<string, boolean>>({});
+  const [popupDirection, setPopupDirection] = useState<'left' | 'right'>('right');
 
   useEffect(() => {
     fetchUser();
@@ -200,7 +201,7 @@ export default function ProjectsPage() {
         src="/images/cari_1.png"
         alt="Cari Project Art"
         style={{
-          position: "absolute",
+          position: "fixed",
           right: 40,
           bottom: 40,
           width: 500,
@@ -383,18 +384,27 @@ export default function ProjectsPage() {
                   gap: 16,
                   alignContent: "start",
                   flex: 1,
-                  maxWidth: selectedProject ? "calc(100% - 400px)" : "100%",
+                  maxWidth: "100%",
                   position: "relative",
                   paddingBottom: selectedProject ? 360 : 80
                 }}>
                   {filteredBrowseProjects.map((p, index) => {
                     const color = getProjectColor(p.judul);
                     const hasJoined = user?.projectIds?.includes(p.id) || p.owner_id === user?.id;
-                    const isLeft = index % 2 === 0;
 
                     return (
                       <div key={p.id} style={{ position: "relative" }}>
-                        <div onClick={() => setSelectedProject(selectedProject?.id === p.id ? null : p)}
+                        <div onClick={(e) => {
+                            setSelectedProject(selectedProject?.id === p.id ? null : p);
+                            const rect = e.currentTarget.getBoundingClientRect();
+                            const screenWidth = window.innerWidth;
+                            const cardCenterX = rect.left + rect.width / 2;
+                            if (cardCenterX > screenWidth / 2) {
+                              setPopupDirection('left');
+                            } else {
+                              setPopupDirection('right');
+                            }
+                          }}
                           style={{
                             background: "#fff",
                             borderRadius: 12,
@@ -447,8 +457,8 @@ export default function ProjectsPage() {
                           <div className="project-details-popup" style={{
                             position: "absolute",
                             top: 0,
-                            left: isLeft ? "calc(100% + 16px)" : "auto",
-                            right: isLeft ? "auto" : "calc(100% + 16px)",
+                            left: popupDirection === 'right' ? "calc(100% + 16px)" : "auto",
+                            right: popupDirection === 'left' ? "calc(100% + 16px)" : "auto",
                             width: "380px",
                             background: "#fff",
                             borderRadius: 12,
