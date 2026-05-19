@@ -5,11 +5,13 @@ import { useRouter, usePathname } from 'next/navigation';
 import Link from 'next/link';
 
 interface Notification {
-  id: string;
-  type: string;
-  message: string;
-  created_at: string;
+  id?: string;
+  type?: string;
+  message?: string;
+  created_at?: number | string;
+  timestamp?: number;
   read?: boolean;
+  [key: string]: unknown;
 }
 
 interface User {
@@ -56,8 +58,10 @@ export default function AppHeader() {
       const res = await fetch('/api/notifications');
       if (res.ok) {
         const d = await res.json();
-        setNotifications(d.notifications || []);
-        setUnreadCount(d.unread_count || 0);
+        // Pastikan selalu array of object yang aman
+        const notifs = Array.isArray(d.notifications) ? d.notifications : [];
+        setNotifications(notifs);
+        setUnreadCount(Number(d.unread_count) || 0);
       }
     } catch {}
   }, []);
@@ -95,29 +99,46 @@ export default function AppHeader() {
     ? user.nama.split(' ').map((w: string) => w[0]).slice(0, 2).join('').toUpperCase()
     : '..';
 
+  // ← "Cari Match" dihapus sesuai permintaan
   const navLinks = [
-    { href: '/dashboard', label: 'Dashboard' },
-    { href: '/projects', label: 'Cari Project' },
+    { href: '/dashboard',       label: 'Dashboard' },
+    { href: '/projects',        label: 'Cari Project' },
     { href: '/projects/create', label: 'Buat Project' },
   ];
 
   const isActive = (href: string) => {
-    if (href === '/dashboard') return pathname === '/dashboard';
-    if (href === '/projects') return pathname === '/projects';
+    if (href === '/dashboard')       return pathname === '/dashboard';
+    if (href === '/projects')        return pathname === '/projects';
     if (href === '/projects/create') return pathname === '/projects/create';
     return pathname.startsWith(href);
   };
 
-  const timeAgo = (dateStr: string) => {
+  // Ambil timestamp dari berbagai kemungkinan field name
+  const getTimestamp = (n: Notification): number => {
+    if (typeof n.created_at === 'number') return n.created_at;
+    if (typeof n.timestamp === 'number')   return n.timestamp;
+    if (typeof n.created_at === 'string')  return new Date(n.created_at).getTime();
+    return 0;
+  };
+
+  const timeAgo = (ts: number): string => {
+    if (!ts) return '';
     try {
-      const diff = Date.now() - new Date(dateStr).getTime();
+      const diff = Date.now() - ts;
       const mins = Math.floor(diff / 60000);
-      if (mins < 1) return 'baru saja';
+      if (mins < 1)  return 'baru saja';
       if (mins < 60) return `${mins}m lalu`;
       const hrs = Math.floor(mins / 60);
-      if (hrs < 24) return `${hrs}j lalu`;
+      if (hrs < 24)  return `${hrs}j lalu`;
       return `${Math.floor(hrs / 24)}h lalu`;
     } catch { return ''; }
+  };
+
+  // Ambil message string dengan aman — tolak object/array
+  const safeMessage = (n: Notification): string => {
+    const msg = n.message;
+    if (typeof msg === 'string') return msg;
+    return 'Notifikasi baru';
   };
 
   return (
@@ -231,7 +252,7 @@ export default function AppHeader() {
                   </div>
                 ) : (
                   notifications.map((n, i) => (
-                    <div key={n.id || i}
+                    <div key={String(n.id ?? i)}
                       style={{
                         padding: '12px 16px',
                         borderBottom: i < notifications.length - 1 ? '1px solid #f1f3f4' : 'none',
@@ -240,8 +261,13 @@ export default function AppHeader() {
                       onMouseEnter={(e) => (e.currentTarget.style.background = '#f8f9fa')}
                       onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
                     >
-                      <div style={{ fontSize: 13, color: '#202124', lineHeight: 1.5, marginBottom: 4 }}>{n.message}</div>
-                      <div style={{ fontSize: 11, color: '#80868b' }}>{timeAgo(n.created_at)}</div>
+                      {/* safeMessage() pastikan hanya string yang dirender */}
+                      <div style={{ fontSize: 13, color: '#202124', lineHeight: 1.5, marginBottom: 4 }}>
+                        {safeMessage(n)}
+                      </div>
+                      <div style={{ fontSize: 11, color: '#80868b' }}>
+                        {timeAgo(getTimestamp(n))}
+                      </div>
                     </div>
                   ))
                 )}
@@ -279,8 +305,8 @@ export default function AppHeader() {
                 <div style={{ fontSize: 12, color: '#80868b', marginTop: 2 }}>{user?.email || ''}</div>
               </div>
               {[
-                { label: '📊 Dashboard', href: '/dashboard' },
-                { label: '👤 Profil Saya', href: '/profile' },
+                { label: '📊 Dashboard',    href: '/dashboard' },
+                { label: '👤 Profil Saya',  href: '/profile' },
                 { label: '📁 Project Saya', href: '/projects' },
               ].map(item => (
                 <Link key={item.href} href={item.href}
