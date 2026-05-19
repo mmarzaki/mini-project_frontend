@@ -43,7 +43,6 @@ export default function Navbar() {
   const navLinks = [
     { href: '/dashboard', label: 'Dashboard' },
     { href: '/projects', label: 'Projects' },
-    { href: '/match', label: 'Cari Rekan' },
   ];
 
   return (

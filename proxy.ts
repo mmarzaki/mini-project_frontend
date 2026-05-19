@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 
 // Route yang membutuhkan auth
-const PROTECTED_ROUTES = ['/dashboard', '/profile', '/projects', '/match'];
+const PROTECTED_ROUTES = ['/dashboard', '/profile', '/projects'];
 // Route yang hanya untuk guest (tidak login)
 const AUTH_ROUTES = ['/login', '/register'];
 
@@ -30,7 +30,6 @@ export const config = {
     '/dashboard/:path*',
     '/profile/:path*',
     '/projects/:path*',
-    '/match/:path*',
     '/login',
     '/register',
   ],

@@ -1,0 +1,326 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import WorkspaceHeader from '../../components/WorkspaceHeader';
+import { Toast, useToast, LoadingSpinner } from '../../components/Toast';
+
+interface User {
+  id: string;
+  nama: string;
+}
+
+const PRESET_SKILLS = ["JavaScript", "Go", "Rust", "Flutter", "Swift", "PostgreSQL", "Docker", "Kubernetes", "Machine Learning", "UI/UX", "Tailwind", "GraphQL"];
+
+const Tag = ({ label }: { label: string }) => (
+  <span style={{ background: "#e8f0fe", color: "#1967d2", fontSize: 11, fontWeight: 500, padding: "3px 9px", borderRadius: 100 }}>
+    {label}
+  </span>
+);
+
+export default function CreateProjectPage() {
+  const router = useRouter();
+  const { toast, showToast, hideToast } = useToast();
+
+  const [user, setUser] = useState<User | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [creating, setCreating] = useState(false);
+  const [createStep, setCreateStep] = useState(1);
+  const [projForm, setProjForm] = useState({ title: "", desc: "", skills: [] as string[], slots: 2, rumpun: "", category: "" });
+  const [skillInput, setSkillInput] = useState("");
+  const [createDone, setCreateDone] = useState(false);
+
+  useEffect(() => {
+    const fetchUser = async () => {
+      try {
+        const res = await fetch('/api/auth/me');
+        if (res.ok) {
+          const data = await res.json();
+          if (data.user) {
+            setUser(data.user);
+          }
+        } else {
+          router.push('/login');
+        }
+      } catch {
+        showToast('Koneksi gagal', 'error');
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchUser();
+  }, []);
+
+  const handleCreateProjectSubmit = async () => {
+    if (!projForm.title || !projForm.desc || !projForm.category) {
+      showToast('Nama, kategori, dan deskripsi wajib diisi', 'error');
+      return;
+    }
+    setCreating(true);
+    try {
+      const res = await fetch('/api/projects', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          judul: projForm.title,
+          deskripsi: projForm.desc,
+          bidang: projForm.category,
+          kategori: projForm.category,
+          rumpun: projForm.rumpun,
+          skills_needed: projForm.skills,
+          cari_langsung: false
+        })
+      });
+      if (res.ok) {
+        setCreateDone(true);
+        showToast('Project berhasil dipublikasikan! 🚀', 'success');
+      } else {
+        const d = await res.json();
+        showToast(d.error || 'Gagal mempublikasikan project', 'error');
+      }
+    } catch {
+      showToast('Koneksi server gagal', 'error');
+    } finally {
+      setCreating(false);
+    }
+  };
+
+  if (loading) {
+    return (
+      <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh', background: '#FFF7EE' }}>
+        <LoadingSpinner size={48} />
+      </div>
+    );
+  }
+
+  return (
+    <div style={{
+      fontFamily: "'Helvetica Neue', Helvetica, Arial, sans-serif",
+      background: "#FFF7EE",
+      minHeight: "100vh",
+      color: "#202124",
+      position: "relative",
+      overflowX: "hidden"
+    }}>
+      {toast && <Toast message={toast.message} type={toast.type} onClose={hideToast} />}
+      
+      {/* Navigation header with "Buat Project" selected */}
+      <WorkspaceHeader activeTab="create" />
+
+      {/* Decorative concentric arches in bottom center */}
+      <div style={{
+        position: "fixed",
+        bottom: -320,
+        left: "50%",
+        transform: "translateX(-50%)",
+        width: 1200,
+        height: 600,
+        zIndex: 0,
+        pointerEvents: "none",
+        opacity: 0.12
+      }}>
+        <svg
+          viewBox="0 0 1200 600"
+          fill="none"
+          xmlns="http://www.w3.org/2000/svg"
+          style={{ width: "100%", height: "100%" }}
+        >
+          <circle cx="600" cy="600" r="580" stroke="#1a1a1a" strokeWidth="1.8" />
+          <circle cx="600" cy="600" r="480" stroke="#1a1a1a" strokeWidth="1.8" />
+          <circle cx="600" cy="600" r="380" stroke="#1a1a1a" strokeWidth="1.8" />
+          <circle cx="600" cy="600" r="280" stroke="#1a1a1a" strokeWidth="1.8" />
+        </svg>
+      </div>
+
+      <main style={{ position: "relative", zIndex: 1, maxWidth: 700, margin: "0 auto", padding: "32px 24px" }}>
+        <h1 style={{ fontFamily: "'Neuton', Georgia, serif", fontSize: 26, fontWeight: 600, color: "#202124", margin: "0 0 6px", letterSpacing: "-0.5px" }}>Buat Project</h1>
+        <p style={{ fontSize: 14, color: "#5f6368", margin: "0 0 28px" }}>Cari kolaborator yang tepat untuk projectmu.</p>
+
+        {/* Success screen */}
+        {createDone ? (
+          <div style={{ maxWidth: 500, margin: "40px auto", padding: 24, textAlign: "center", background: "#ffffff", borderRadius: 12, border: "1px solid #dadce0" }}>
+            <div style={{ width: 64, height: 64, borderRadius: "50%", background: "#e6f4ea", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 28, margin: "0 auto 20px", border: "1px solid #e8eaed" }}>✓</div>
+            <h2 style={{ fontSize: 22, fontWeight: 600, color: "#202124", marginBottom: 8 }}>Project berhasil dibuat!</h2>
+            <p style={{ color: "#5f6368", fontSize: 14, marginBottom: 24 }}><strong>{projForm.title}</strong> sudah dipublikasikan dan siap menerima kolaborator.</p>
+            <div style={{ display: "flex", gap: 12, justifyContent: "center" }}>
+              <button onClick={() => router.push('/projects')}
+                style={{ background: "#1a1a1a", color: "#fff", border: "none", borderRadius: 8, padding: "10px 24px", fontSize: 14, fontWeight: 500, cursor: "pointer", fontFamily: "inherit" }}>
+                Lihat Semua Project
+              </button>
+              <button onClick={() => { setCreateDone(false); setCreateStep(1); setProjForm({ title: "", desc: "", skills: [], slots: 2, rumpun: "", category: "" }); }}
+                style={{ background: "#fff", color: "#1a1a1a", border: "1px solid #dadce0", borderRadius: 8, padding: "10px 24px", fontSize: 14, fontWeight: 500, cursor: "pointer", fontFamily: "inherit" }}>
+                Buat Lagi
+              </button>
+            </div>
+          </div>
+        ) : (
+          <>
+            {/* Step indicator */}
+            <div style={{ display: "flex", alignItems: "center", gap: 0, marginBottom: 28 }}>
+              {[1, 2].map((s, i) => (
+                <div key={s} style={{ display: "flex", alignItems: "center" }}>
+                  <div style={{
+                    width: 28,
+                    height: 28,
+                    borderRadius: "50%",
+                    background: createStep >= s ? "#1967d2" : "#e8eaed",
+                    color: createStep >= s ? "#fff" : "#80868b",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    fontSize: 13,
+                    fontWeight: 600,
+                    transition: "all 0.2s",
+                    border: createStep >= s ? "1px solid #1967d2" : "1px solid #dadce0"
+                  }}>{s}</div>
+                  <span style={{ marginLeft: 8, fontSize: 13, fontWeight: createStep === s ? 600 : 400, color: createStep >= s ? "#202124" : "#80868b" }}>
+                    {["Informasi Project", "Skills & Detail"][i]}
+                  </span>
+                  {i < 1 && <div style={{ width: 40, height: 1.5, background: createStep > 1 ? "#1967d2" : "#e8eaed", margin: "0 12px" }} />}
+                </div>
+              ))}
+            </div>
+
+            {/* Form structure card */}
+            <div style={{ background: "#fff", borderRadius: 12, border: "1px solid #e8eaed", padding: 28, boxShadow: "0 4px 16px rgba(0,0,0,0.03)" }}>
+              {createStep === 1 ? (
+                <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+                  <div>
+                    <label style={{ display: "block", fontSize: 13, fontWeight: 500, color: "#202124", marginBottom: 6 }}>Nama Project *</label>
+                    <input value={projForm.title} onChange={e => setProjForm({ ...projForm, title: e.target.value })}
+                      placeholder="Misal: AI Resume Builder"
+                      style={{ width: "100%", boxSizing: "border-box", border: "1px solid #dadce0", borderRadius: 8, padding: "10px 14px", fontSize: 14, fontFamily: "inherit", outline: "none", color: "#202124", background: "#ffffff" }} />
+                  </div>
+                  <div>
+                    <label style={{ display: "block", fontSize: 13, fontWeight: 500, color: "#202124", marginBottom: 6 }}>Kategori</label>
+                    <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+                      {["Lomba", "Research", "Proyek", "Lainnya"].map(c => (
+                        <button key={c} type="button" onClick={() => setProjForm({ ...projForm, category: c })}
+                          style={{
+                            padding: "8px 20px",
+                            borderRadius: 100,
+                            border: projForm.category === c ? "1.5px solid #1a1a1a" : "1px solid #dadce0",
+                            background: projForm.category === c ? "#1a1a1a" : "#fff",
+                            color: projForm.category === c ? "#fff" : "#5f6368",
+                            fontSize: 13,
+                            cursor: "pointer",
+                            fontFamily: "inherit",
+                            fontWeight: projForm.category === c ? 500 : 400,
+                            transition: "all 0.12s ease"
+                          }}>
+                          {c}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  <div>
+                    <label style={{ display: "block", fontSize: 13, fontWeight: 500, color: "#202124", marginBottom: 6 }}>Deskripsi Project *</label>
+                    <textarea value={projForm.desc} onChange={e => setProjForm({ ...projForm, desc: e.target.value })}
+                      placeholder="Ceritakan projectmu kepada calon kolaborator..." rows={4}
+                      style={{ width: "100%", boxSizing: "border-box", border: "1px solid #dadce0", borderRadius: 8, padding: "10px 14px", fontSize: 14, fontFamily: "inherit", outline: "none", color: "#202124", resize: "vertical", background: "#ffffff" }} />
+                  </div>
+                  <button type="button" onClick={() => { if (projForm.title && projForm.desc) setCreateStep(2); }}
+                    disabled={!projForm.title || !projForm.desc}
+                    style={{ alignSelf: "flex-end", background: projForm.title && projForm.desc ? "#1967d2" : "#ccc", color: "#fff", border: "none", borderRadius: 8, padding: "10px 24px", fontSize: 14, fontWeight: 500, cursor: projForm.title && projForm.desc ? "pointer" : "not-allowed", fontFamily: "inherit" }}>
+                    Lanjut →
+                  </button>
+                </div>
+              ) : (
+                <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+                  <div>
+                    <label style={{ display: "block", fontSize: 13, fontWeight: 500, color: "#202124", marginBottom: 6 }}>Rumpun Ilmu</label>
+                    <div style={{ display: "flex", gap: 8 }}>
+                      {["Saintek", "Soshum", "Bahasa"].map(r => (
+                        <button key={r} type="button" onClick={() => setProjForm({ ...projForm, rumpun: r })}
+                          style={{ flex: 1, padding: "9px", borderRadius: 8, border: projForm.rumpun === r ? "2px solid #1967d2" : "1px solid #dadce0", background: projForm.rumpun === r ? "#e8f0fe" : "#fff", color: projForm.rumpun === r ? "#1967d2" : "#5f6368", fontSize: 13, cursor: "pointer", fontFamily: "inherit", fontWeight: projForm.rumpun === r ? 600 : 400 }}>
+                          {projForm.rumpun === r ? "✓ " : ""}{r}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  <div>
+                    <label style={{ display: "block", fontSize: 13, fontWeight: 500, color: "#202124", marginBottom: 6 }}>Skills Dibutuhkan ({projForm.skills.length}/10)</label>
+                    {projForm.skills.length > 0 && (
+                      <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 10 }}>
+                        {projForm.skills.map(s => (
+                          <span key={s} style={{ display: "inline-flex", alignItems: "center", gap: 4, background: "#e8f0fe", color: "#1967d2", fontSize: 12, fontWeight: 500, padding: "4px 10px", borderRadius: 100 }}>
+                            {s}
+                            <button type="button" onClick={() => setProjForm({ ...projForm, skills: projForm.skills.filter(x => x !== s) })}
+                              style={{ background: "none", border: "none", color: "#1967d2", cursor: "pointer", fontSize: 13, padding: 0, opacity: 0.7 }}>×</button>
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                    <div style={{ display: "flex", gap: 8 }}>
+                      <input value={skillInput} onChange={e => setSkillInput(e.target.value)}
+                        onKeyDown={e => {
+                          if (e.key === "Enter") {
+                            e.preventDefault();
+                            if (skillInput.trim() && !projForm.skills.includes(skillInput.trim())) {
+                              setProjForm({ ...projForm, skills: [...projForm.skills, skillInput.trim()] });
+                              setSkillInput("");
+                            }
+                          }
+                        }}
+                        placeholder="Tekan Enter untuk menambah..."
+                        style={{ flex: 1, border: "1px solid #dadce0", borderRadius: 8, padding: "9px 12px", fontSize: 13, fontFamily: "inherit", outline: "none", color: "#202124", background: "#ffffff" }}
+                        disabled={projForm.skills.length >= 10} />
+                    </div>
+                    <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 10 }}>
+                      {PRESET_SKILLS.filter(s => !projForm.skills.includes(s)).slice(0, 8).map(s => (
+                        <button key={s} type="button" onClick={() => {
+                          if (projForm.skills.length < 10) setProjForm({ ...projForm, skills: [...projForm.skills, s] });
+                        }}
+                        style={{ background: "#f1f3f4", border: "none", borderRadius: 100, padding: "4px 10px", fontSize: 12, color: "#5f6368", cursor: "pointer", fontFamily: "inherit" }}
+                        disabled={projForm.skills.length >= 10}>+ {s}</button>
+                      ))}
+                    </div>
+                  </div>
+                  <div>
+                    <label style={{ display: "block", fontSize: 13, fontWeight: 500, color: "#202124", marginBottom: 8 }}>Jumlah Slot Terbuka</label>
+                    <div style={{ display: "flex", gap: 8 }}>
+                      {[1, 2, 3, 4, 5].map(n => (
+                        <button key={n} type="button" onClick={() => setProjForm({ ...projForm, slots: n })}
+                          style={{ width: 44, height: 44, borderRadius: 8, border: projForm.slots === n ? "2px solid #1967d2" : "1px solid #dadce0", background: projForm.slots === n ? "#e8f0fe" : "#fff", color: projForm.slots === n ? "#1967d2" : "#5f6368", fontSize: 16, fontWeight: 600, cursor: "pointer", fontFamily: "inherit" }}>
+                          {n}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  <div style={{ display: "flex", justifyContent: "space-between", marginTop: 4 }}>
+                    <button type="button" onClick={() => setCreateStep(1)}
+                       style={{ background: "#fff", color: "#5f6368", border: "1px solid #dadce0", borderRadius: 8, padding: "10px 20px", fontSize: 14, cursor: "pointer", fontFamily: "inherit" }}>
+                      ← Kembali
+                    </button>
+                    <button type="button" onClick={handleCreateProjectSubmit} disabled={creating}
+                      style={{ background: "#1967d2", color: "#fff", border: "none", borderRadius: 8, padding: "10px 24px", fontSize: 14, fontWeight: 500, cursor: "pointer", fontFamily: "inherit" }}>
+                      {creating ? "Publikasi..." : "Publikasikan Project"}
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Live preview */}
+            {projForm.title && (
+              <div style={{ marginTop: 20, background: "#f8f9fa", borderRadius: 12, border: "1px solid #e8eaed", padding: 20 }}>
+                <div style={{ fontSize: 11, fontWeight: 600, color: "#80868b", textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: 12 }}>Preview Card</div>
+                <div style={{ background: "#fff", borderRadius: 8, border: "1px solid #e8eaed", padding: 16 }}>
+                  <div style={{ fontWeight: 600, fontSize: 15, color: "#202124", marginBottom: 4 }}>{projForm.title}</div>
+                  {projForm.category && <span style={{ background: "#e8f0fe", color: "#1967d2", fontSize: 11, fontWeight: 500, padding: "2px 8px", borderRadius: 100 }}>{projForm.category}</span>}
+                  {projForm.desc && <p style={{ fontSize: 13, color: "#5f6368", margin: "8px 0", lineHeight: 1.5 }}>{projForm.desc}</p>}
+                  {projForm.skills.length > 0 && (
+                    <div style={{ display: "flex", flexWrap: "wrap", gap: 5, marginTop: 8 }}>
+                      {projForm.skills.map(s => <Tag key={s} label={s} />)}
+                    </div>
+                  )}
+                  <div style={{ marginTop: 10, fontSize: 12, color: "#137333", fontWeight: 500 }}>🟢 {projForm.slots} slot terbuka</div>
+                </div>
+              </div>
+            )}
+          </>
+        )}
+      </main>
+    </div>
+  );
+}

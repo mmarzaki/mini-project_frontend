@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Toast, useToast, LoadingSpinner } from '../components/Toast';
+import WorkspaceHeader from '../components/WorkspaceHeader';
 
 // ── Interfaces ───────────────────────────────────────────────────────────────
 interface User {
@@ -366,19 +367,7 @@ export default function DashboardPage() {
 
   // Start Edit Project Flow
   const handleStartEdit = (p: Project) => {
-    setEditingProject(p);
-    setEditStep(1);
-    setEditForm({
-      id: p.id,
-      title: p.judul,
-      desc: p.deskripsi,
-      skills: p.skills_needed || [],
-      slots: p.applicant_count || 2,
-      rumpun: p.rumpun || "",
-      category: p.kategori || p.bidang || "",
-      status: p.status || "open"
-    });
-    setTab("edit");
+    router.push(`/projects/edit?id=${p.id}`);
   };
 
   // Update Project details
@@ -618,118 +607,7 @@ export default function DashboardPage() {
       )}
       
       {/* ── Top Navigation ── */}
-      <header style={{
-        background: "#1a1a1a",
-        borderBottom: "none",
-        height: 56,
-        display: "flex",
-        alignItems: "center",
-        padding: "0 24px",
-        position: "sticky",
-        top: 0,
-        zIndex: 100
-      }}>
-        {/* Logo and WeCollab text on the far left (di kiri saja seperti semula) */}
-        <div style={{ display: "flex", alignItems: "center", gap: 10, position: "absolute", left: 24, top: 0, bottom: 0 }}>
-          <img src="/images/Logo.png" alt="WC Logo" style={{ height: 32, objectFit: "contain" }}
-            onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
-          <span style={{
-            fontFamily: "'Neuton', Georgia, serif",
-            fontWeight: 400,
-            fontSize: 22,
-            color: "#ffffff",
-            letterSpacing: "-0.3px"
-          }}>
-            WeCollab
-          </span>
-        </div>
-
-        {/* Centered navigation container (tabs sejajar dengan grid dashboard) */}
-        <div style={{
-          width: "100%",
-          maxWidth: 1100,
-          margin: "0 auto",
-          padding: "0 24px",
-          display: "flex",
-          alignItems: "center",
-          height: "100%"
-        }}>
-          <nav style={{ display: "flex", alignItems: "center", height: "100%", gap: 8 }}>
-            {[
-              { key: "dashboard", label: "Dashboard" },
-              { key: "find", label: "Cari Project" },
-              { key: "create", label: "Buat Project" },
-            ].map(t => {
-              const isActive = tab === t.key || (t.key === "dashboard" && tab === "edit");
-              return (
-                <button key={t.key} onClick={() => { setTab(t.key as any); setSelectedProject(null); setEditingProject(null); }}
-                  style={{
-                    padding: "6px 16px",
-                    borderRadius: 8,
-                    background: isActive ? "#ffffff" : "transparent",
-                    border: "none",
-                    color: isActive ? "#1a1a1a" : "rgba(255, 255, 255, 0.8)",
-                    fontWeight: isActive ? 600 : 500,
-                    fontSize: 13,
-                    cursor: "pointer",
-                    fontFamily: "inherit",
-                    transition: "all 0.15s ease",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    height: 34
-                  }}>
-                  {t.label}
-                </button>
-              );
-            })}
-          </nav>
-        </div>
-
-        {/* Right: user initials avatar dropdown on the far right (di kanan saja seperti semula) */}
-        <div style={{ position: "absolute", right: 24, top: 0, bottom: 0, display: "flex", alignItems: "center" }} ref={dropdownRef}>
-          <div style={{ position: "relative" }}>
-            <div onClick={() => setDropdownOpen(!dropdownOpen)} style={{
-              width: 36,
-              height: 36,
-              borderRadius: "50%",
-              background: "#ffffff",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              fontSize: 14,
-              fontWeight: 600,
-              color: "#1967d2",
-              cursor: "pointer",
-              border: "1px solid rgba(255, 255, 255, 0.4)"
-            }}>
-              {userInitials}
-            </div>
-
-            {/* Dropdown Options */}
-            {dropdownOpen && (
-              <div style={{
-                position: "absolute",
-                top: calcDropdownTop(),
-                right: 0,
-                background: "#ffffff",
-                border: "1px solid #e8eaed",
-                borderRadius: 8,
-                minWidth: 160,
-                overflow: "hidden",
-                boxShadow: "0 4px 12px rgba(0,0,0,0.08)"
-              }}>
-                <button onClick={() => { setTab("dashboard"); setEditingProject(null); setDropdownOpen(false); }} style={dropdownItemStyle}>
-                  Dashboard
-                </button>
-                <button onClick={handleLogout} style={{ ...dropdownItemStyle, color: "#c0392b", borderBottom: "none" }}>
-                  Logout
-                </button>
-              </div>
-            )}
-          </div>
-        </div>
-      </header>
+      <WorkspaceHeader activeTab="dashboard" />
 
       {toast && <Toast message={toast.message} type={toast.type} onClose={hideToast} />}
 
@@ -1060,9 +938,9 @@ export default function DashboardPage() {
                 <div style={{ background: "#fff", borderRadius: 12, border: "1px solid #e8eaed", padding: 16, boxShadow: "0 1px 3px rgba(0,0,0,0.05)" }}>
                   <div style={{ fontSize: 11, fontWeight: 600, color: "#5f6368", textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: 14 }}>Aktivitas</div>
                   {[
-                    { label: "Project aktif", val: myOwnedProjects.length, color: "#137333" },
+                    { label: "Project aktif", val: myOwnedProjects.length, color: "#1967d2" },
                     { label: "Project diikuti", val: myJoinedProjects.length, color: "#1967d2" },
-                    { label: "Total kolaborasi", val: myOwnedProjects.length + myJoinedProjects.length, color: "#7627bb" }
+                    { label: "Total kolaborasi", val: myOwnedProjects.length + myJoinedProjects.length, color: "#1967d2" }
                   ].map(s => (
                     <div key={s.label} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "8px 0", borderBottom: "1px solid #f1f3f4" }}>
                       <span style={{ fontSize: 13, color: "#5f6368" }}>{s.label}</span>
@@ -1428,204 +1306,6 @@ export default function DashboardPage() {
           </div>
         )}
 
-        {/* ── Edit Project Tab ── */}
-        {tab === "edit" && editingProject && (
-          <div style={{ maxWidth: 700, margin: "0 auto", padding: "32px 24px" }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
-              <h1 style={{ fontSize: 24, fontWeight: 600, color: "#202124", margin: 0, letterSpacing: "-0.5px" }}>Edit Project</h1>
-              <button onClick={() => { setEditingProject(null); setTab("dashboard"); }}
-                style={{ background: "#fff", border: "1px solid #dadce0", borderRadius: 8, padding: "6px 14px", fontSize: 13, color: "#5f6368", cursor: "pointer", fontFamily: "inherit" }}>
-                Kembali
-              </button>
-            </div>
-            <p style={{ fontSize: 14, color: "#5f6368", margin: "0 0 28px" }}>Perbarui informasi project atau sesuaikan status pendaftaran kolaborasi.</p>
-
-            {/* Step indicator */}
-            <div style={{ display: "flex", alignItems: "center", gap: 0, marginBottom: 28 }}>
-              {[1, 2].map((s, i) => (
-                <div key={s} style={{ display: "flex", alignItems: "center" }}>
-                  <div style={{
-                    width: 28,
-                    height: 28,
-                    borderRadius: "50%",
-                    background: editStep >= s ? "#1967d2" : "#e8eaed",
-                    color: editStep >= s ? "#fff" : "#80868b",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    fontSize: 13,
-                    fontWeight: 600,
-                    transition: "all 0.2s",
-                    border: editStep >= s ? "1px solid rgba(25, 103, 210, 0.25)" : "1px solid #dadce0"
-                  }}>{s}</div>
-                  <span style={{ marginLeft: 8, fontSize: 13, fontWeight: editStep === s ? 600 : 400, color: editStep >= s ? "#202124" : "#80868b" }}>
-                    {["Informasi Project", "Skills & Detail"][i]}
-                  </span>
-                  {i < 1 && <div style={{ width: 40, height: 1.5, background: editStep > 1 ? "#1967d2" : "#e8eaed", margin: "0 12px" }} />}
-                </div>
-              ))}
-            </div>
-
-            {/* Form Card */}
-            <div style={{ background: "#fff", borderRadius: 12, border: "1px solid #e8eaed", padding: 28, boxShadow: "0 4px 16px rgba(0,0,0,0.05)" }}>
-              {editStep === 1 ? (
-                <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
-                  <div>
-                    <label style={{ display: "block", fontSize: 13, fontWeight: 500, color: "#202124", marginBottom: 6 }}>Nama Project *</label>
-                    <input value={editForm.title} onChange={e => setEditForm({ ...editForm, title: e.target.value })}
-                      placeholder="Misal: AI Resume Builder"
-                      style={{ width: "100%", boxSizing: "border-box", border: "1px solid #dadce0", borderRadius: 8, padding: "10px 14px", fontSize: 14, fontFamily: "inherit", outline: "none", color: "#202124" }} />
-                  </div>
-                  <div>
-                    <label style={{ display: "block", fontSize: 13, fontWeight: 500, color: "#202124", marginBottom: 6 }}>Kategori</label>
-                    <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-                      {["Web App", "Mobile App", "AI / ML", "Design", "Open Source", "IoT", "Blockchain"].map(c => (
-                        <button key={c} type="button" onClick={() => setEditForm({ ...editForm, category: c })}
-                          style={{
-                            padding: "7px 14px",
-                            borderRadius: 100,
-                            border: editForm.category === c ? "2px solid #1967d2" : "1px solid #dadce0",
-                            background: editForm.category === c ? "#e8f0fe" : "#fff",
-                            color: editForm.category === c ? "#1967d2" : "#5f6368",
-                            fontSize: 13,
-                            cursor: "pointer",
-                            fontFamily: "inherit",
-                            fontWeight: editForm.category === c ? 600 : 400
-                          }}>
-                          {c}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                  <div>
-                    <label style={{ display: "block", fontSize: 13, fontWeight: 500, color: "#202124", marginBottom: 6 }}>Deskripsi Project *</label>
-                    <textarea value={editForm.desc} onChange={e => setEditForm({ ...editForm, desc: e.target.value })}
-                      placeholder="Ceritakan projectmu kepada calon kolaborator..." rows={4}
-                      style={{ width: "100%", boxSizing: "border-box", border: "1px solid #dadce0", borderRadius: 8, padding: "10px 14px", fontSize: 14, fontFamily: "inherit", outline: "none", color: "#202124", resize: "vertical" }} />
-                  </div>
-                  <div style={{ display: "flex", justifyContent: "space-between", marginTop: 4 }}>
-                    <button type="button" onClick={handleDeleteProject} disabled={updating}
-                      style={{ background: "#fce8e6", color: "#a50e0e", border: "none", borderRadius: 8, padding: "10px 20px", fontSize: 14, fontWeight: 600, cursor: "pointer", fontFamily: "inherit" }}>
-                      🗑️ Hapus Project
-                    </button>
-                    <button type="button" onClick={() => { if (editForm.title && editForm.desc) setEditStep(2); }}
-                      style={{ background: "#1967d2", color: "#fff", border: "none", borderRadius: 8, padding: "10px 24px", fontSize: 14, fontWeight: 500, cursor: "pointer", fontFamily: "inherit" }}>
-                      Lanjut →
-                    </button>
-                  </div>
-                </div>
-              ) : (
-                <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
-                  <div>
-                    <label style={{ display: "block", fontSize: 13, fontWeight: 500, color: "#202124", marginBottom: 6 }}>Rumpun Ilmu</label>
-                    <div style={{ display: "flex", gap: 8 }}>
-                      {["Saintek", "Soshum", "Bahasa"].map(r => (
-                        <button key={r} type="button" onClick={() => setEditForm({ ...editForm, rumpun: r })}
-                          style={{ flex: 1, padding: "9px", borderRadius: 8, border: editForm.rumpun === r ? "2px solid #1967d2" : "1px solid #dadce0", background: editForm.rumpun === r ? "#e8f0fe" : "#fff", color: editForm.rumpun === r ? "#1967d2" : "#5f6368", fontSize: 13, cursor: "pointer", fontFamily: "inherit", fontWeight: editForm.rumpun === r ? 600 : 400 }}>
-                          {editForm.rumpun === r ? "✓ " : ""}{r}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                  <div>
-                    <label style={{ display: "block", fontSize: 13, fontWeight: 500, color: "#202124", marginBottom: 6 }}>Skills Dibutuhkan ({editForm.skills.length}/10)</label>
-                    {editForm.skills.length > 0 && (
-                      <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 10 }}>
-                        {editForm.skills.map(s => (
-                          <span key={s} style={{ display: "inline-flex", alignItems: "center", gap: 4, background: "#e8f0fe", color: "#1967d2", fontSize: 12, fontWeight: 500, padding: "4px 10px", borderRadius: 100 }}>
-                            {s}
-                            <button type="button" onClick={() => setEditForm({ ...editForm, skills: editForm.skills.filter(x => x !== s) })}
-                              style={{ background: "none", border: "none", color: "#1967d2", cursor: "pointer", fontSize: 13, padding: 0, opacity: 0.7 }}>×</button>
-                          </span>
-                        ))}
-                      </div>
-                    )}
-                    <div style={{ display: "flex", gap: 8 }}>
-                      <input value={editSkillInput} onChange={e => setEditSkillInput(e.target.value)}
-                        onKeyDown={e => {
-                          if (e.key === "Enter") {
-                            e.preventDefault();
-                            if (editSkillInput.trim() && !editForm.skills.includes(editSkillInput.trim())) {
-                              setEditForm({ ...editForm, skills: [...editForm.skills, editSkillInput.trim()] });
-                              setEditSkillInput("");
-                            }
-                          }
-                        }}
-                        placeholder="Tekan Enter untuk menambah..."
-                        style={{ flex: 1, border: "1px solid #dadce0", borderRadius: 8, padding: "9px 12px", fontSize: 13, fontFamily: "inherit", outline: "none", color: "#202124" }}
-                        disabled={editForm.skills.length >= 10} />
-                    </div>
-                    <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 10 }}>
-                      {PRESET_SKILLS.filter(s => !editForm.skills.includes(s)).slice(0, 8).map(s => (
-                        <button key={s} type="button" onClick={() => {
-                          if (editForm.skills.length < 10) setEditForm({ ...editForm, skills: [...editForm.skills, s] });
-                        }}
-                          style={{ background: "#f1f3f4", border: "none", borderRadius: 100, padding: "4px 10px", fontSize: 12, color: "#5f6368", cursor: "pointer", fontFamily: "inherit" }}
-                          disabled={editForm.skills.length >= 10}>+ {s}</button>
-                      ))}
-                    </div>
-                  </div>
-                  <div>
-                    <label style={{ display: "block", fontSize: 13, fontWeight: 500, color: "#202124", marginBottom: 8 }}>Status Kolaborasi</label>
-                    <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
-                      <StatusBadge status={editForm.status} />
-                      <button type="button" onClick={handleToggleProjectStatus} disabled={updating}
-                        style={{
-                          background: editForm.status === 'Closed' ? "#e6f4ea" : "#fce8e6",
-                          color: editForm.status === 'Closed' ? "#137333" : "#a50e0e",
-                          border: "none",
-                          borderRadius: 8,
-                          padding: "8px 16px",
-                          fontSize: 13,
-                          fontWeight: 600,
-                          cursor: "pointer",
-                          fontFamily: "inherit"
-                        }}>
-                        {editForm.status === 'Closed' ? "🔓 Buka Kembali Pendaftaran" : "🔒 Tutup Project (Selesai mencari)"}
-                      </button>
-                    </div>
-                  </div>
-                  <div style={{ display: "flex", justifyContent: "space-between", marginTop: 4 }}>
-                    <button type="button" onClick={() => setEditStep(1)}
-                      style={{ background: "#fff", color: "#5f6368", border: "1px solid #dadce0", borderRadius: 8, padding: "10px 20px", fontSize: 14, cursor: "pointer", fontFamily: "inherit" }}>
-                      ← Kembali
-                    </button>
-                    <div style={{ display: "flex", gap: 8 }}>
-                      <button type="button" onClick={() => { setEditingProject(null); setTab("dashboard"); }}
-                        style={{ background: "#fff", color: "#5f6368", border: "1px solid #dadce0", borderRadius: 8, padding: "10px 20px", fontSize: 14, cursor: "pointer", fontFamily: "inherit" }}>
-                        Batal
-                      </button>
-                      <button type="button" onClick={handleUpdateProjectSubmit} disabled={updating}
-                        style={{ background: "#1967d2", color: "#fff", border: "none", borderRadius: 8, padding: "10px 24px", fontSize: 14, fontWeight: 500, cursor: "pointer", fontFamily: "inherit" }}>
-                        {updating ? "Menyimpan..." : "Simpan Perubahan"}
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              )}
-            </div>
-
-            {/* Preview card */}
-            {editForm.title && (
-              <div style={{ marginTop: 20, background: "#f8f9fa", borderRadius: 12, border: "1px solid #e8eaed", padding: 20 }}>
-                <div style={{ fontSize: 11, fontWeight: 600, color: "#80868b", textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: 12 }}>Preview Card (Real-time)</div>
-                <div style={{ background: "#fff", borderRadius: 8, border: "1px solid #e8eaed", padding: 16 }}>
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 4 }}>
-                    <div style={{ fontWeight: 600, fontSize: 15, color: "#202124" }}>{editForm.title}</div>
-                    <StatusBadge status={editForm.status} />
-                  </div>
-                  {editForm.category && <span style={{ background: "#e8f0fe", color: "#1967d2", fontSize: 11, fontWeight: 500, padding: "2px 8px", borderRadius: 100 }}>{editForm.category}</span>}
-                  {editForm.desc && <p style={{ fontSize: 13, color: "#5f6368", margin: "8px 0", lineHeight: 1.5 }}>{editForm.desc}</p>}
-                  {editForm.skills.length > 0 && (
-                    <div style={{ display: "flex", flexWrap: "wrap", gap: 5, marginTop: 8 }}>
-                      {editForm.skills.map(s => <Tag key={s} label={s} />)}
-                    </div>
-                  )}
-                </div>
-              </div>
-            )}
-          </div>
-        )}
       </main>
 
     </div>
