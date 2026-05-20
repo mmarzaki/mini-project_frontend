@@ -161,9 +161,17 @@ export default function DashboardPage() {
           if (parsedContacts.length === 0) {
             parsedContacts = [
               { id: 1, icon: "💬", label: "WhatsApp", value: "+62 812-3456-7890" },
-              { id: 2, icon: "📞", label: "Telepon",  value: "+62 812-3456-7890" },
+              { id: 2, icon: "🔗", label: "LinkedIn",  value: "linkedin.com/in/username" },
               { id: 3, icon: "✉️", label: "Email",    value: d.user.email || "john@wecollab.dev" },
             ];
+          } else {
+            // Migrasi otomatis: Ubah "Telepon" menjadi "LinkedIn" jika masih ada
+            parsedContacts = parsedContacts.map(c => {
+              if (c.label.toLowerCase() === 'telepon') {
+                return { ...c, label: 'LinkedIn', icon: '🔗', value: c.value === '+62 812-3456-7890' ? 'linkedin.com/in/username' : c.value };
+              }
+              return c;
+            });
           }
           setContacts(parsedContacts);
         }
@@ -643,10 +651,9 @@ export default function DashboardPage() {
                     {(() => {
                       const { contacts } = parseUserBio(viewingProfile.bio);
                       
-                      // Filter hanya Telepon (atau WhatsApp yang sering digunakan sebagai Telepon) dan Email
+                      // Filter untuk WhatsApp, LinkedIn, dan Email
                       let displayContacts = contacts.filter((c: any) => 
-                        c.label.toLowerCase().includes('telepon') || 
-                        c.label.toLowerCase().includes('phone') ||
+                        c.label.toLowerCase().includes('linkedin') ||
                         c.label.toLowerCase().includes('whatsapp') ||
                         c.label.toLowerCase().includes('email')
                       );
