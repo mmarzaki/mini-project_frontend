@@ -59,7 +59,7 @@ export default function CreateProjectPage() {
   const [loading, setLoading] = useState(true);
   const [creating, setCreating] = useState(false);
   const [createStep, setCreateStep] = useState(1);
-  const [projForm, setProjForm] = useState({ title: "", desc: "", skills: [] as string[], slots: 2, rumpun: "", category: "" });
+  const [projForm, setProjForm] = useState({ title: "", desc: "", skills: [] as string[], slots: 2, rumpun: "", category: "", cariLangsung: false });
   const [skillInput, setSkillInput] = useState("");
   const [createDone, setCreateDone] = useState(false);
 
@@ -101,7 +101,7 @@ export default function CreateProjectPage() {
           kategori: projForm.category,
           rumpun: projForm.rumpun,
           skills_needed: projForm.skills,
-          cari_langsung: false
+          cari_langsung: projForm.cariLangsung
         })
       });
       if (res.ok) {
@@ -180,7 +180,7 @@ export default function CreateProjectPage() {
                 style={{ background: "#1a1a1a", color: "#fff", border: "none", borderRadius: 8, padding: "10px 24px", fontSize: 14, fontWeight: 500, cursor: "pointer", fontFamily: "inherit" }}>
                 Lihat Semua Project
               </button>
-              <button onClick={() => { setCreateDone(false); setCreateStep(1); setProjForm({ title: "", desc: "", skills: [], slots: 2, rumpun: "", category: "" }); }}
+              <button onClick={() => { setCreateDone(false); setCreateStep(1); setProjForm({ title: "", desc: "", skills: [], slots: 2, rumpun: "", category: "", cariLangsung: false }); }}
                 style={{ background: "#fff", color: "#1a1a1a", border: "1px solid #dadce0", borderRadius: 8, padding: "10px 24px", fontSize: 14, fontWeight: 500, cursor: "pointer", fontFamily: "inherit" }}>
                 Buat Lagi
               </button>
@@ -260,6 +260,21 @@ export default function CreateProjectPage() {
                 </div>
               ) : (
                 <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+                  <div>
+                    <label style={{ display: "block", fontSize: 13, fontWeight: 500, color: "#202124", marginBottom: 6 }}>Metode Rekrutmen *</label>
+                    <div style={{ display: "flex", gap: 12 }}>
+                      <button type="button" onClick={() => setProjForm({ ...projForm, cariLangsung: false })}
+                        style={{ flex: 1, padding: "12px", borderRadius: 8, border: !projForm.cariLangsung ? "2px solid #1967d2" : "1px solid #dadce0", background: !projForm.cariLangsung ? "#e8f0fe" : "#fff", color: !projForm.cariLangsung ? "#1967d2" : "#5f6368", fontSize: 13, cursor: "pointer", fontFamily: "inherit", fontWeight: !projForm.cariLangsung ? 600 : 400, textAlign: "left" }}>
+                        <div style={{ marginBottom: 4 }}>Buka Lamaran {(!projForm.cariLangsung) ? "✓" : ""}</div>
+                        <div style={{ fontSize: 11, fontWeight: 400, opacity: 0.8 }}>Project publik, tunggu user apply.</div>
+                      </button>
+                      <button type="button" onClick={() => setProjForm({ ...projForm, cariLangsung: true })}
+                        style={{ flex: 1, padding: "12px", borderRadius: 8, border: projForm.cariLangsung ? "2px solid #1967d2" : "1px solid #dadce0", background: projForm.cariLangsung ? "#e8f0fe" : "#fff", color: projForm.cariLangsung ? "#1967d2" : "#5f6368", fontSize: 13, cursor: "pointer", fontFamily: "inherit", fontWeight: projForm.cariLangsung ? 600 : 400, textAlign: "left" }}>
+                        <div style={{ marginBottom: 4 }}>Cari Langsung {(projForm.cariLangsung) ? "✓" : ""}</div>
+                        <div style={{ fontSize: 11, fontWeight: 400, opacity: 0.8 }}>Tertutup, cari dan undang manual.</div>
+                      </button>
+                    </div>
+                  </div>
                   <div>
                     <label style={{ display: "block", fontSize: 13, fontWeight: 500, color: "#202124", marginBottom: 6 }}>Rumpun Ilmu</label>
                     <div style={{ display: "flex", gap: 8 }}>

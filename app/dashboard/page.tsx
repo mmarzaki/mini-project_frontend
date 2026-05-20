@@ -105,6 +105,8 @@ export default function DashboardPage() {
   const [editForm, setEditForm]   = useState({ id: "", title: "", desc: "", skills: [] as string[], slots: 2, rumpun: "", category: "", status: "open" });
   const [editSkillInput, setEditSkillInput] = useState("");
   const [updating, setUpdating]   = useState(false);
+  const [applicants, setApplicants] = useState<any[]>([]);
+  const [responding, setResponding] = useState<string | null>(null);
 
   useEffect(() => {
     const hr = new Date().getHours();
@@ -229,11 +231,27 @@ export default function DashboardPage() {
     }
   };
 
-  const handleStartEdit = (p: Project) => {
-    setEditingProject(p);
-    setEditStep(1);
-    setEditForm({ id: p.id, title: p.judul, desc: p.deskripsi, skills: p.skills_needed || [], slots: p.applicant_count || 2, rumpun: p.rumpun || "", category: p.kategori || p.bidang || "", status: p.status || "open" });
-    setTab("edit");
+  const handleStartEdit = async (p: Project) => {
+    router.push(`/projects/manage?id=${p.id}`);
+  };
+
+  const handleRespond = async (applicantId: string, action: 'accept' | 'reject') => {
+    setResponding(applicantId);
+    try {
+      const res = await fetch(`/api/projects/${editForm.id}/applications`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ applicantId, action }),
+      });
+      const data = await res.json();
+      if (!res.ok) showToast(data.error || 'Gagal', 'error');
+      else {
+        showToast(data.message, 'success');
+        setApplicants(prev => prev.filter(a => a.id !== applicantId));
+        await fetchAllData();
+      }
+    } catch { showToast('Koneksi gagal', 'error'); }
+    finally { setResponding(null); }
   };
 
   const handleUpdateProjectSubmit = async () => {
@@ -338,7 +356,7 @@ export default function DashboardPage() {
             <div style={{ background: "linear-gradient(135deg,#e8f0fe 0%,#f0faf5 100%)", border: "1px solid rgba(25,103,210,0.15)", borderRadius: 16, padding: "28px 32px", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
               <div>
                 <p style={{ fontSize: 13, color: "#5f6368", margin: "0 0 4px", fontWeight: 500 }}>{greeting}</p>
-                <h1 style={{ fontSize: 26, fontWeight: 600, color: "#202124", margin: "0 0 6px", letterSpacing: "-0.5px" }}>{user?.nama}</h1>
+                <h1 style={{ fontFamily: "'Neuton', serif", fontSize: 32, fontWeight: 700, color: "#202124", margin: "0 0 6px", letterSpacing: "-0.5px" }}>{user?.nama}</h1>
                 <p style={{ fontSize: 14, color: "#5f6368", margin: 0 }}>{bioText} {user?.rumpun ? `· ${user.rumpun}` : ""}</p>
               </div>
               <div style={{ display: "flex", gap: 12 }}>
@@ -511,11 +529,11 @@ export default function DashboardPage() {
 
             {/* Step indicator */}
             <div style={{ display: "flex", alignItems: "center", marginBottom: 28 }}>
-              {[1, 2].map((s, i) => (
+              {[1, 2, 3].map((s, i) => (
                 <div key={s} style={{ display: "flex", alignItems: "center" }}>
                   <div style={{ width: 28, height: 28, borderRadius: "50%", background: editStep >= s ? "#1967d2" : "#e8eaed", color: editStep >= s ? "#fff" : "#80868b", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 13, fontWeight: 600, border: editStep >= s ? "1px solid rgba(25,103,210,0.25)" : "1px solid #dadce0" }}>{s}</div>
-                  <span style={{ marginLeft: 8, fontSize: 13, fontWeight: editStep === s ? 600 : 400, color: editStep >= s ? "#202124" : "#80868b" }}>{["Informasi Project","Skills & Detail"][i]}</span>
-                  {i < 1 && <div style={{ width: 40, height: 1.5, background: editStep > 1 ? "#1967d2" : "#e8eaed", margin: "0 12px" }} />}
+                  <span style={{ marginLeft: 8, fontSize: 13, fontWeight: editStep === s ? 600 : 400, color: editStep >= s ? "#202124" : "#80868b" }}>{["Informasi Project","Skills & Detail","Pendaftar"][i]}</span>
+                  {i < 2 && <div style={{ width: 40, height: 1.5, background: editStep > s ? "#1967d2" : "#e8eaed", margin: "0 12px" }} />}
                 </div>
               ))}
             </div>
@@ -544,7 +562,7 @@ export default function DashboardPage() {
                     <button type="button" onClick={() => { if (editForm.title && editForm.desc) setEditStep(2); }} style={{ background: "#1967d2", color: "#fff", border: "none", borderRadius: 8, padding: "10px 24px", fontSize: 14, fontWeight: 500, cursor: "pointer", fontFamily: "inherit" }}>Lanjut →</button>
                   </div>
                 </div>
-              ) : (
+              ) : editStep === 2 ? (
                 <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
                   <div>
                     <label style={{ display: "block", fontSize: 13, fontWeight: 500, color: "#202124", marginBottom: 6 }}>Rumpun Ilmu</label>
@@ -586,8 +604,40 @@ export default function DashboardPage() {
                     <button type="button" onClick={() => setEditStep(1)} style={{ background: "#fff", color: "#5f6368", border: "1px solid #dadce0", borderRadius: 8, padding: "10px 20px", fontSize: 14, cursor: "pointer", fontFamily: "inherit" }}>← Kembali</button>
                     <div style={{ display: "flex", gap: 8 }}>
                       <button type="button" onClick={() => { setEditingProject(null); setTab("dashboard"); }} style={{ background: "#fff", color: "#5f6368", border: "1px solid #dadce0", borderRadius: 8, padding: "10px 20px", fontSize: 14, cursor: "pointer", fontFamily: "inherit" }}>Batal</button>
-                      <button type="button" onClick={handleUpdateProjectSubmit} disabled={updating} style={{ background: "#1967d2", color: "#fff", border: "none", borderRadius: 8, padding: "10px 24px", fontSize: 14, fontWeight: 500, cursor: "pointer", fontFamily: "inherit" }}>{updating ? "Menyimpan..." : "Simpan"}</button>
+                      <button type="button" onClick={handleUpdateProjectSubmit} disabled={updating} style={{ background: "#fff", color: "#1967d2", border: "1px solid #1967d2", borderRadius: 8, padding: "10px 24px", fontSize: 14, fontWeight: 500, cursor: "pointer", fontFamily: "inherit" }}>{updating ? "Menyimpan..." : "Simpan"}</button>
+                      <button type="button" onClick={() => setEditStep(3)} style={{ background: "#1967d2", color: "#fff", border: "none", borderRadius: 8, padding: "10px 24px", fontSize: 14, fontWeight: 500, cursor: "pointer", fontFamily: "inherit" }}>Lanjut →</button>
                     </div>
+                  </div>
+                </div>
+              ) : (
+                <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+                  <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+                    <label style={{ display: "block", fontSize: 13, fontWeight: 500, color: "#202124" }}>Daftar Pendaftar ({applicants.length})</label>
+                    {applicants.length === 0 ? (
+                      <div style={{ padding: "30px", textAlign: "center", color: "#80868b", fontSize: 13, background: "#f8f9fa", borderRadius: 8, border: "1px dashed #dadce0" }}>
+                        Belum ada yang melamar project ini.
+                      </div>
+                    ) : (
+                      applicants.map(app => (
+                        <div key={app.id} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "12px", border: "1px solid #e8eaed", borderRadius: 8 }}>
+                          <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+                            <Avatar name={app.nama} size={36} color="#1967d2" />
+                            <div>
+                              <div style={{ fontSize: 14, fontWeight: 600, color: "#202124" }}>{app.nama}</div>
+                              <div style={{ fontSize: 12, color: "#5f6368" }}>{app.email} {app.jurusan ? `· ${app.jurusan}` : ""}</div>
+                            </div>
+                          </div>
+                          <div style={{ display: "flex", gap: 8 }}>
+                            <button onClick={() => handleRespond(app.id, 'reject')} disabled={responding === app.id} style={{ background: "#fce8e6", color: "#a50e0e", border: "none", borderRadius: 6, padding: "6px 12px", fontSize: 12, fontWeight: 500, cursor: "pointer", fontFamily: "inherit" }}>Tolak</button>
+                            <button onClick={() => handleRespond(app.id, 'accept')} disabled={responding === app.id} style={{ background: "#e6f4ea", color: "#137333", border: "none", borderRadius: 6, padding: "6px 12px", fontSize: 12, fontWeight: 500, cursor: "pointer", fontFamily: "inherit" }}>Terima</button>
+                          </div>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                  <div style={{ display: "flex", justifyContent: "space-between", marginTop: 12 }}>
+                    <button type="button" onClick={() => setEditStep(2)} style={{ background: "#fff", color: "#5f6368", border: "1px solid #dadce0", borderRadius: 8, padding: "10px 20px", fontSize: 14, cursor: "pointer", fontFamily: "inherit" }}>← Kembali</button>
+                    <button type="button" onClick={() => { setEditingProject(null); setTab("dashboard"); }} style={{ background: "#1967d2", color: "#fff", border: "none", borderRadius: 8, padding: "10px 24px", fontSize: 14, fontWeight: 500, cursor: "pointer", fontFamily: "inherit" }}>Selesai</button>
                   </div>
                 </div>
               )}

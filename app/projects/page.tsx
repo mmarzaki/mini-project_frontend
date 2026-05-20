@@ -129,13 +129,9 @@ export default function ProjectsPage() {
       const res = await fetch(`/api/projects/${projId}/join`, { method: 'POST' });
       const d = await res.json();
       if (res.ok) {
-        showToast('Berhasil bergabung dengan project! 🎉', 'success');
+        showToast('Permintaan bergabung telah dikirim. Menunggu persetujuan pemilik.', 'success');
         await fetchUser();
         await fetchProjects();
-        // Update selection if the selected project is this one
-        if (selectedProject?.id === projId) {
-          setSelectedProject(prev => prev ? { ...prev, member_count: prev.member_count + 1 } : null);
-        }
       } else {
         showToast(d.error || 'Gagal bergabung dengan project', 'error');
       }
