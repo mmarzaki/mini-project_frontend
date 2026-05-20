@@ -108,6 +108,12 @@ export default function DashboardPage() {
   const [applicants, setApplicants] = useState<any[]>([]);
   const [responding, setResponding] = useState<string | null>(null);
 
+  // View Members State
+  const [viewingProject, setViewingProject] = useState<Project | null>(null);
+  const [projectMembers, setProjectMembers] = useState<any[]>([]);
+  const [viewingProfile, setViewingProfile] = useState<any | null>(null);
+  const [loadingMembers, setLoadingMembers] = useState(false);
+
   useEffect(() => {
     const hr = new Date().getHours();
     if (hr >= 5 && hr < 11)       setGreeting("Selamat pagi");
@@ -233,6 +239,58 @@ export default function DashboardPage() {
 
   const handleStartEdit = async (p: Project) => {
     router.push(`/projects/manage?id=${p.id}`);
+  };
+
+  const handleViewMembers = async (p: Project) => {
+    setViewingProject(p);
+    setLoadingMembers(true);
+    setProjectMembers([]);
+    try {
+      const res = await fetch(`/api/projects/${p.id}`);
+      if (res.ok) {
+        const d = await res.json();
+        if (d.project) {
+          // Gabungkan owner dan members
+          const allMembers: any[] = [];
+          if (d.project.owner && d.project.owner.id) {
+            allMembers.push({ ...d.project.owner, role: 'Owner' });
+          }
+          if (d.project.members) {
+            d.project.members.forEach((m: any) => {
+              // Hindari duplikasi jika owner juga terdaftar sebagai member
+              if (m.id !== d.project.owner?.id) {
+                allMembers.push({ ...m, role: 'Member' });
+              }
+            });
+          }
+          setProjectMembers(allMembers);
+        }
+      } else {
+        showToast('Gagal memuat anggota', 'error');
+      }
+    } catch {
+      showToast('Koneksi gagal', 'error');
+    } finally {
+      setLoadingMembers(false);
+    }
+  };
+
+  const parseUserBio = (bioData: any) => {
+    let bioDesc = "";
+    let contacts: Contact[] = [];
+    try {
+      if (bioData && typeof bioData === 'object') {
+        bioDesc = bioData.bio || "";
+        contacts = bioData.contacts || [];
+      } else if (bioData && typeof bioData === 'string' && bioData.startsWith('{')) {
+        const parsed = JSON.parse(bioData);
+        bioDesc = parsed.bio || "";
+        contacts = parsed.contacts || [];
+      } else if (typeof bioData === 'string') {
+        bioDesc = bioData;
+      }
+    } catch {}
+    return { bioDesc, contacts };
   };
 
   const handleRespond = async (applicantId: string, action: 'accept' | 'reject') => {
@@ -390,11 +448,15 @@ export default function DashboardPage() {
                   ) : myOwnedProjects.map((p, i) => {
                     const color = getProjectColor(p.judul);
                     return (
-                      <div key={p.id} onClick={() => handleStartEdit(p)} style={{ padding: "14px 20px", borderBottom: i < myOwnedProjects.length - 1 ? "1px solid #f1f3f4" : "none", display: "flex", alignItems: "center", gap: 12, cursor: "pointer", transition: "background 0.15s" }} onMouseEnter={e => (e.currentTarget.style.background = "#fcfaf7")} onMouseLeave={e => (e.currentTarget.style.background = "none")}>
+                      <div key={p.id} style={{ padding: "14px 20px", borderBottom: i < myOwnedProjects.length - 1 ? "1px solid #f1f3f4" : "none", display: "flex", alignItems: "center", gap: 12, transition: "background 0.15s" }} onMouseEnter={e => (e.currentTarget.style.background = "#fcfaf7")} onMouseLeave={e => (e.currentTarget.style.background = "none")}>
                         <Avatar name={p.judul} color={color} size={38} />
                         <div style={{ flex: 1 }}>
-                          <div style={{ fontWeight: 600, fontSize: 14, color: "#202124", display: "flex", alignItems: "center", gap: 8 }}>{p.judul}<span style={{ fontSize: 11, color: "#1967d2", fontWeight: 400 }}>✏️ Edit</span></div>
-                          <div style={{ fontSize: 12, color: "#80868b", marginTop: 2 }}>Owner · {p.member_count} anggota</div>
+                          <div style={{ fontWeight: 600, fontSize: 14, color: "#202124", display: "flex", alignItems: "center", gap: 8 }}>{p.judul}</div>
+                          <div style={{ fontSize: 12, color: "#80868b", marginTop: 4, display: "flex", gap: 12 }}>
+                            <span>Owner · {p.member_count} anggota</span>
+                            <span onClick={() => handleViewMembers(p)} style={{ color: "#1967d2", cursor: "pointer", fontWeight: 500 }}>👥 Lihat Anggota</span>
+                            <span onClick={() => handleStartEdit(p)} style={{ color: "#1967d2", cursor: "pointer", fontWeight: 500 }}>✏️ Edit</span>
+                          </div>
                         </div>
                         <StatusBadge status={p.status} />
                       </div>
@@ -413,7 +475,7 @@ export default function DashboardPage() {
                   ) : myJoinedProjects.map((p, i) => {
                     const color = getProjectColor(p.judul);
                     return (
-                      <div key={p.id} style={{ padding: "14px 20px", borderBottom: i < myJoinedProjects.length - 1 ? "1px solid #f1f3f4" : "none", display: "flex", alignItems: "center", gap: 12 }}>
+                      <div key={p.id} onClick={() => handleViewMembers(p)} style={{ padding: "14px 20px", borderBottom: i < myJoinedProjects.length - 1 ? "1px solid #f1f3f4" : "none", display: "flex", alignItems: "center", gap: 12, cursor: "pointer", transition: "background 0.15s" }} onMouseEnter={e => (e.currentTarget.style.background = "#fcfaf7")} onMouseLeave={e => (e.currentTarget.style.background = "none")}>
                         <Avatar name={p.judul} color={color} size={38} />
                         <div style={{ flex: 1 }}>
                           <div style={{ fontWeight: 600, fontSize: 14, color: "#202124" }}>{p.judul}</div>
@@ -514,6 +576,119 @@ export default function DashboardPage() {
                 </div>
 
               </div>
+            </div>
+          </div>
+        )}
+
+        {/* ── View Members Modal ── */}
+        {viewingProject && (
+          <div style={{ position: "fixed", top: 0, left: 0, right: 0, bottom: 0, background: "rgba(0,0,0,0.5)", zIndex: 1000, display: "flex", alignItems: "center", justifyContent: "center", padding: 24, backdropFilter: "blur(4px)" }}>
+            <div style={{ background: "#fff", width: "100%", maxWidth: 440, borderRadius: 16, overflow: "hidden", boxShadow: "0 20px 48px rgba(0,0,0,0.2)", display: "flex", flexDirection: "column", maxHeight: "90vh" }}>
+              <div style={{ padding: "20px 24px", borderBottom: "1px solid #e8eaed", display: "flex", alignItems: "center", justifyContent: "space-between", background: "#fcfbfa" }}>
+                <h2 style={{ margin: 0, fontSize: 18, fontWeight: 600, color: "#202124" }}>Anggota Project</h2>
+                <button onClick={() => { setViewingProject(null); setViewingProfile(null); }} style={{ background: "none", border: "none", fontSize: 24, color: "#80868b", cursor: "pointer", lineHeight: 1 }}>×</button>
+              </div>
+
+              {!viewingProfile ? (
+                <div style={{ padding: 24, overflowY: "auto" }}>
+                  <div style={{ fontSize: 14, color: "#5f6368", marginBottom: 16 }}>{viewingProject.judul}</div>
+                  
+                  {loadingMembers ? (
+                    <div style={{ display: "flex", justifyContent: "center", padding: 40 }}><LoadingSpinner size={32} /></div>
+                  ) : (
+                    <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+                      {projectMembers.map((m, idx) => (
+                        <div key={m.id || idx} onClick={() => setViewingProfile(m)} style={{ display: "flex", alignItems: "center", gap: 12, padding: "12px 16px", borderRadius: 8, border: "1px solid #e8eaed", cursor: "pointer", transition: "all 0.15s" }} onMouseEnter={e => { e.currentTarget.style.borderColor = "#1967d2"; e.currentTarget.style.background = "#f8f9fa"; }} onMouseLeave={e => { e.currentTarget.style.borderColor = "#e8eaed"; e.currentTarget.style.background = "#fff"; }}>
+                          <Avatar name={m.nama || "User"} size={40} color={m.role === 'Owner' ? "#b06000" : "#1967d2"} />
+                          <div style={{ flex: 1 }}>
+                            <div style={{ fontSize: 14, fontWeight: 600, color: "#202124", display: "flex", alignItems: "center", gap: 6 }}>
+                              {m.nama || "Unknown"}
+                              {m.role === 'Owner' && <span style={{ fontSize: 10, background: "#fef7e0", color: "#b06000", padding: "2px 6px", borderRadius: 4, fontWeight: 700 }}>OWNER</span>}
+                            </div>
+                            <div style={{ fontSize: 12, color: "#5f6368", marginTop: 2 }}>{m.jurusan || m.email || "Member"}</div>
+                          </div>
+                          <div style={{ color: "#1967d2", fontSize: 18 }}>›</div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <div style={{ overflowY: "auto" }}>
+                  <div style={{ padding: "12px 24px", borderBottom: "1px solid #e8eaed", display: "flex", alignItems: "center", gap: 12 }}>
+                    <button onClick={() => setViewingProfile(null)} style={{ background: "none", border: "none", fontSize: 14, color: "#1967d2", cursor: "pointer", fontWeight: 500, padding: 0 }}>← Kembali</button>
+                  </div>
+                  
+                  <div style={{ background: "#1967d2", padding: "24px", display: "flex", flexDirection: "column", alignItems: "center", gap: 12 }}>
+                    <div style={{ 
+                      width: 64, height: 64, borderRadius: "50%", 
+                      background: "rgba(255,255,255,0.25)", 
+                      display: "flex", alignItems: "center", justifyContent: "center", 
+                      fontSize: 24, fontWeight: 700, color: "#fff", 
+                      border: "3px solid rgba(255,255,255,0.4)" 
+                    }}>
+                      {viewingProfile.nama ? viewingProfile.nama.split(" ").map((w: string) => w[0]).slice(0, 2).join("").toUpperCase() : "U"}
+                    </div>
+                    <div style={{ textAlign: "center" }}>
+                      <div style={{ color: "#fff", fontWeight: 600, fontSize: 20 }}>{viewingProfile.nama}</div>
+                      <div style={{ color: "rgba(255,255,255,0.8)", fontSize: 13, marginTop: 4 }}>
+                        {parseUserBio(viewingProfile.bio).bioDesc || "Anggota Project"}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div style={{ padding: 24 }}>
+                    <div style={{ fontSize: 11, fontWeight: 600, color: "#5f6368", textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: 12 }}>Kontak</div>
+                    
+                    {(() => {
+                      const { contacts } = parseUserBio(viewingProfile.bio);
+                      
+                      // Filter hanya Telepon (atau WhatsApp yang sering digunakan sebagai Telepon) dan Email
+                      let displayContacts = contacts.filter((c: any) => 
+                        c.label.toLowerCase().includes('telepon') || 
+                        c.label.toLowerCase().includes('phone') ||
+                        c.label.toLowerCase().includes('whatsapp') ||
+                        c.label.toLowerCase().includes('email')
+                      );
+
+                      if (displayContacts.length === 0 && viewingProfile.email) {
+                        displayContacts = [
+                          { id: 1, icon: "✉️", label: "Email", value: viewingProfile.email }
+                        ];
+                      }
+
+                      if (displayContacts.length === 0) {
+                        return <div style={{ color: "#80868b", fontSize: 13, fontStyle: "italic" }}>Tidak ada kontak tersedia.</div>;
+                      }
+
+                      return (
+                        <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+                          {displayContacts.map((c: any) => (
+                            <div key={c.id || c.label} style={{ display: "flex", alignItems: "center", gap: 12 }}>
+                              <span style={{ fontSize: 18, width: 24, textAlign: "center" }}>{c.icon || "📎"}</span>
+                              <div>
+                                <div style={{ fontSize: 10, color: "#80868b", fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.04em" }}>{c.label}</div>
+                                <div style={{ fontSize: 14, color: "#202124", marginTop: 2, fontWeight: 500 }}>{c.value}</div>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      );
+                    })()}
+
+                    {viewingProfile.skills && viewingProfile.skills.length > 0 && (
+                      <div style={{ marginTop: 24 }}>
+                        <div style={{ fontSize: 11, fontWeight: 600, color: "#5f6368", textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: 12 }}>Skills</div>
+                        <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+                          {viewingProfile.skills.map((s: string) => (
+                            <Tag key={s} label={s} />
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
             </div>
           </div>
         )}

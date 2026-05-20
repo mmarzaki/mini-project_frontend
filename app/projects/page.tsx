@@ -26,6 +26,7 @@ interface Project {
   member_count: number;
   applicant_count: number;
   created_at: string;
+  slots: number;
 }
 
 // ── Components ───────────────────────────────────────────────────────────────
@@ -425,9 +426,24 @@ export default function ProjectsPage() {
                           </div>
                           
                           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-                            <span style={{ fontSize: 12, color: "#137333", fontWeight: 500 }}>🟢 {p.applicant_count || 1} slot terbuka</span>
+                            <span style={{ fontSize: 12, color: "#137333", fontWeight: 500 }}>🟢 {p.slots || 2} slot terbuka</span>
                             {hasJoined ? (
                               <span style={{ fontSize: 12, color: "#137333", fontWeight: 600 }}>✓ Bergabung</span>
+                            ) : (p.member_count - 1) >= (p.slots || 2) ? (
+                              <button disabled
+                                style={{
+                                  background: "#ccc",
+                                  color: "#fff",
+                                  border: "none",
+                                  borderRadius: 8,
+                                  padding: "6px 14px",
+                                  fontSize: 12,
+                                  fontWeight: 500,
+                                  cursor: "not-allowed",
+                                  fontFamily: "inherit"
+                                }}>
+                                Penuh
+                              </button>
                             ) : (
                               <button onClick={e => { e.stopPropagation(); handleJoinProject(p.id); }}
                                 disabled={joiningMap[p.id]}
@@ -480,7 +496,7 @@ export default function ProjectsPage() {
                               </div>
                               <div style={{ background: "#f8f9fa", borderRadius: 8, padding: "12px 14px", marginBottom: 20, display: "flex", justifyContent: "space-between", border: "1px solid #e8eaed" }}>
                                 <div style={{ textAlign: "center" }}>
-                                  <div style={{ fontSize: 20, fontWeight: 700, color: "#137333" }}>{selectedProject.applicant_count || 2}</div>
+                                  <div style={{ fontSize: 20, fontWeight: 700, color: "#137333" }}>{selectedProject.slots || 2}</div>
                                   <div style={{ fontSize: 10, color: "#80868b" }}>slot terbuka</div>
                                 </div>
                                 <div style={{ width: 1, background: "#e8eaed" }} />
@@ -494,6 +510,22 @@ export default function ProjectsPage() {
                                 <div style={{ background: "#e6f4ea", color: "#137333", borderRadius: 8, padding: "12px", textAlign: "center", fontWeight: 600, fontSize: 14 }}>
                                   ✓ Kamu sudah bergabung
                                 </div>
+                              ) : (selectedProject.member_count - 1) >= (selectedProject.slots || 2) ? (
+                                <button disabled
+                                  style={{
+                                    width: "100%",
+                                    background: "#ccc",
+                                    color: "#fff",
+                                    border: "none",
+                                    borderRadius: 8,
+                                    padding: "12px",
+                                    fontSize: 14,
+                                    fontWeight: 600,
+                                    cursor: "not-allowed",
+                                    fontFamily: "inherit"
+                                  }}>
+                                  Penuh
+                                </button>
                               ) : (
                                 <button onClick={() => handleJoinProject(selectedProject.id)}
                                   disabled={joiningMap[selectedProject.id]}

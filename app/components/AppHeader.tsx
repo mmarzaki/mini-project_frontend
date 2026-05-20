@@ -87,6 +87,25 @@ export default function AppHeader() {
     router.push('/login');
   };
 
+  const handleRespondInvite = async (projectId: string, notifId: string, action: 'accept' | 'reject') => {
+    try {
+      const res = await fetch(`/api/projects/${projectId}/invites/respond`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action, notifId }),
+      });
+      if (res.ok) {
+        setNotifications(prev => prev.filter(n => n.id !== notifId));
+        if (action === 'accept') {
+          router.push(`/dashboard`);
+          window.location.reload();
+        }
+      }
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
   const handleOpenNotif = async () => {
     setNotifOpen(!notifOpen);
     if (!notifOpen && unreadCount > 0) {
@@ -265,6 +284,20 @@ export default function AppHeader() {
                       <div style={{ fontSize: 13, color: '#202124', lineHeight: 1.5, marginBottom: 4 }}>
                         {safeMessage(n)}
                       </div>
+                      
+                      {n.type === 'invite' && (
+                        <div style={{ display: 'flex', gap: 8, marginTop: 8, marginBottom: 8 }}>
+                          <button onClick={(e) => { e.stopPropagation(); handleRespondInvite(n.projectId as string, n.id as string, 'accept'); }} style={{ flex: 1, background: '#1967d2', color: '#fff', border: 'none', borderRadius: 6, padding: '6px 0', fontSize: 12, fontWeight: 500, cursor: 'pointer', fontFamily: 'inherit' }}>Terima</button>
+                          <button onClick={(e) => { e.stopPropagation(); handleRespondInvite(n.projectId as string, n.id as string, 'reject'); }} style={{ flex: 1, background: '#fce8e6', color: '#a50e0e', border: 'none', borderRadius: 6, padding: '6px 0', fontSize: 12, fontWeight: 500, cursor: 'pointer', fontFamily: 'inherit' }}>Tolak</button>
+                        </div>
+                      )}
+
+                      {n.type === 'join_request' && (
+                        <div style={{ display: 'flex', gap: 8, marginTop: 8, marginBottom: 8 }}>
+                          <button onClick={(e) => { e.stopPropagation(); setNotifOpen(false); router.push(`/projects/manage?id=${n.projectId}`); }} style={{ flex: 1, background: '#f1f3f4', color: '#1967d2', border: '1px solid #dadce0', borderRadius: 6, padding: '6px 0', fontSize: 12, fontWeight: 500, cursor: 'pointer', fontFamily: 'inherit' }}>Lihat Pendaftar</button>
+                        </div>
+                      )}
+
                       <div style={{ fontSize: 11, color: '#80868b' }}>
                         {timeAgo(getTimestamp(n))}
                       </div>

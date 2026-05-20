@@ -28,23 +28,40 @@ export async function GET(
     try { applicantIds = await redis.smembers(`project:${id}:applicants`); } catch (_) {}
     try { acceptedIds = await redis.smembers(`project:${id}:accepted`); } catch (_) {}
 
-    const members: Array<{ id: string; nama: string; jurusan: string; avatar: string; skills: string[] }> = [];
+    const members: Array<{ id: string; nama: string; jurusan: string; avatar: string; skills: string[]; bio: any }> = [];
     for (const memberId of memberIds) {
       try {
         const p = (await redis.hgetall(`user:${memberId}:profile`)) as any;
-        if (p && p.id) members.push({ id: p.id, nama: p.nama ?? '', jurusan: p.jurusan ?? '', avatar: p.avatar ?? '', skills: p.skills ? p.skills.split(',').filter(Boolean) : [] });
+        if (p && p.id) {
+          members.push({ 
+            id: p.id, 
+            nama: p.nama ?? '', 
+            jurusan: p.jurusan ?? '', 
+            avatar: p.avatar ?? '', 
+            skills: p.skills ? p.skills.split(',').filter(Boolean) : [],
+            bio: p.bio ?? null
+          });
+        }
       } catch (_) {}
     }
 
     const ownerNama = ownerProfile?.nama ?? 'Unknown';
     const owner = ownerProfile?.id
-      ? { id: ownerProfile.id, nama: ownerProfile.nama ?? '', avatar: ownerProfile.avatar ?? '', email: ownerProfile.email ?? '' }
-      : { id: info.owner_id ?? '', nama: 'Unknown', avatar: '', email: '' };
+      ? { id: ownerProfile.id, nama: ownerProfile.nama ?? '', avatar: ownerProfile.avatar ?? '', email: ownerProfile.email ?? '', bio: ownerProfile.bio ?? null }
+      : { id: info.owner_id ?? '', nama: 'Unknown', avatar: '', email: '', bio: null };
 
     const isOwner = !!currentUserId && currentUserId === info.owner_id;
     const isMember = !!currentUserId && memberIds.includes(currentUserId);
     const isApplicant = !!currentUserId && applicantIds.includes(currentUserId);
     const isAccepted = !!currentUserId && acceptedIds.includes(currentUserId);
+
+    const hasAccessToContacts = isOwner || isMember || isAccepted;
+
+    // Filter contacts if not allowed
+    if (!hasAccessToContacts) {
+      owner.bio = null;
+      members.forEach(m => m.bio = null);
+    }
 
     return NextResponse.json({
       project: {
@@ -63,6 +80,7 @@ export async function GET(
         members,
         member_count: members.length,
         applicant_count: applicantIds.length,
+        slots: parseInt(info.slots) || 2,
         skills_needed: skillsNeeded,
         is_owner: isOwner,
         is_member: isMember,
@@ -121,7 +139,7 @@ export async function PUT(
     if (!info || !info.id) return NextResponse.json({ error: 'Project tidak ditemukan' }, { status: 404 });
     if (info.owner_id !== userId) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
 
-    const { judul, deskripsi, bidang, kategori, rumpun, status, skills_needed } = await req.json();
+    const { judul, deskripsi, bidang, kategori, rumpun, status, skills_needed, slots } = await req.json();
     const finalBidang = bidang || kategori || '';
 
     const updateFields: Record<string, string> = {};
@@ -133,6 +151,7 @@ export async function PUT(
     }
     if (rumpun !== undefined) updateFields.rumpun = rumpun || '';
     if (status !== undefined) updateFields.status = status || 'open';
+    if (slots !== undefined) updateFields.slots = slots.toString();
 
     if (Object.keys(updateFields).length > 0) {
       await redis.hset(`project:${projectId}:info`, updateFields);

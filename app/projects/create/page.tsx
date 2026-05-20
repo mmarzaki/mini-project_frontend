@@ -63,6 +63,11 @@ export default function CreateProjectPage() {
   const [skillInput, setSkillInput] = useState("");
   const [createDone, setCreateDone] = useState(false);
 
+  const [searchQuery, setSearchQuery] = useState("");
+  const [searchResults, setSearchResults] = useState<any[]>([]);
+  const [searching, setSearching] = useState(false);
+  const [invitedUsers, setInvitedUsers] = useState<string[]>([]);
+
   useEffect(() => {
     const fetchUser = async () => {
       try {
@@ -84,6 +89,23 @@ export default function CreateProjectPage() {
     fetchUser();
   }, []);
 
+  const handleSearchUsers = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!searchQuery.trim()) return;
+    setSearching(true);
+    try {
+      const res = await fetch(`/api/users?q=${encodeURIComponent(searchQuery)}`);
+      if (res.ok) {
+        const d = await res.json();
+        setSearchResults(d.users || []);
+      }
+    } catch {
+      showToast('Gagal mencari user', 'error');
+    } finally {
+      setSearching(false);
+    }
+  };
+
   const handleCreateProjectSubmit = async () => {
     if (!projForm.title || !projForm.desc || !projForm.category) {
       showToast('Nama, kategori, dan deskripsi wajib diisi', 'error');
@@ -101,7 +123,9 @@ export default function CreateProjectPage() {
           kategori: projForm.category,
           rumpun: projForm.rumpun,
           skills_needed: projForm.skills,
-          cari_langsung: projForm.cariLangsung
+          cari_langsung: projForm.cariLangsung,
+          slots: projForm.slots,
+          invitedUsers: invitedUsers
         })
       });
       if (res.ok) {
@@ -180,7 +204,7 @@ export default function CreateProjectPage() {
                 style={{ background: "#1a1a1a", color: "#fff", border: "none", borderRadius: 8, padding: "10px 24px", fontSize: 14, fontWeight: 500, cursor: "pointer", fontFamily: "inherit" }}>
                 Lihat Semua Project
               </button>
-              <button onClick={() => { setCreateDone(false); setCreateStep(1); setProjForm({ title: "", desc: "", skills: [], slots: 2, rumpun: "", category: "", cariLangsung: false }); }}
+              <button onClick={() => { setCreateDone(false); setCreateStep(1); setProjForm({ title: "", desc: "", skills: [], slots: 2, rumpun: "", category: "", cariLangsung: false }); setInvitedUsers([]); setSearchResults([]); setSearchQuery(""); }}
                 style={{ background: "#fff", color: "#1a1a1a", border: "1px solid #dadce0", borderRadius: 8, padding: "10px 24px", fontSize: 14, fontWeight: 500, cursor: "pointer", fontFamily: "inherit" }}>
                 Buat Lagi
               </button>
@@ -335,6 +359,46 @@ export default function CreateProjectPage() {
                       ))}
                     </div>
                   </div>
+                  {projForm.cariLangsung && (
+                    <div style={{ marginTop: 2, paddingTop: 16, borderTop: "1px solid #e8eaed" }}>
+                      <label style={{ display: "block", fontSize: 13, fontWeight: 500, color: "#202124", marginBottom: 12 }}>Cari Kolaborator Secara Langsung</label>
+                      <form onSubmit={handleSearchUsers} style={{ display: "flex", gap: 8, marginBottom: 16 }}>
+                        <input 
+                          value={searchQuery} 
+                          onChange={e => setSearchQuery(e.target.value)} 
+                          placeholder="Cari berdasarkan nama, email, skills..." 
+                          style={{ flex: 1, boxSizing: "border-box", border: "1px solid #dadce0", borderRadius: 8, padding: "10px 14px", fontSize: 14, fontFamily: "inherit", outline: "none", color: "#202124" }} 
+                        />
+                        <button type="submit" disabled={searching} style={{ background: "#f1f3f4", color: "#5f6368", border: "1px solid #dadce0", borderRadius: 8, padding: "0 20px", fontSize: 14, fontWeight: 500, cursor: "pointer", fontFamily: "inherit" }}>
+                          {searching ? "Mencari..." : "Cari"}
+                        </button>
+                      </form>
+                      
+                      {searchResults.length > 0 && (
+                        <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                          {searchResults.map(u => (
+                            <div key={u.id} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "12px", border: "1px solid #e8eaed", borderRadius: 8, background: "#fcfbfa" }}>
+                              <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+                                <Avatar name={u.nama || "?"} size={36} color="#7627bb" />
+                                <div>
+                                  <div style={{ fontSize: 14, fontWeight: 600, color: "#202124" }}>{u.nama}</div>
+                                  <div style={{ fontSize: 12, color: "#5f6368" }}>{u.email} {u.jurusan ? `· ${u.jurusan}` : ""}</div>
+                                  {u.skills && u.skills.length > 0 && (
+                                    <div style={{ fontSize: 11, color: "#1967d2", marginTop: 4 }}>{u.skills.slice(0, 3).join(", ")} {u.skills.length > 3 ? `+${u.skills.length - 3}` : ""}</div>
+                                  )}
+                                </div>
+                              </div>
+                              <button type="button" onClick={() => {
+                                if (!invitedUsers.includes(u.id)) setInvitedUsers([...invitedUsers, u.id]);
+                              }} disabled={invitedUsers.includes(u.id)} style={{ background: invitedUsers.includes(u.id) ? "#f1f3f4" : "#fff", color: invitedUsers.includes(u.id) ? "#80868b" : "#1967d2", border: invitedUsers.includes(u.id) ? "1px solid #dadce0" : "1px solid #1967d2", borderRadius: 6, padding: "6px 12px", fontSize: 12, fontWeight: 500, cursor: invitedUsers.includes(u.id) ? "default" : "pointer", fontFamily: "inherit" }}>
+                                {invitedUsers.includes(u.id) ? "Diundang" : "Undang"}
+                              </button>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  )}
                   <div style={{ display: "flex", justifyContent: "space-between", marginTop: 4 }}>
                     <button type="button" onClick={() => setCreateStep(1)}
                        style={{ background: "#fff", color: "#5f6368", border: "1px solid #dadce0", borderRadius: 8, padding: "10px 20px", fontSize: 14, cursor: "pointer", fontFamily: "inherit" }}>

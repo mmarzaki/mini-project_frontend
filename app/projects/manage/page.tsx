@@ -21,9 +21,9 @@ interface Project {
   kategori: string;
   rumpun: string;
   status: string;
-  skills_needed: string[];
   member_count: number;
   applicant_count: number;
+  slots: number;
 }
 
 const PRESET_SKILLS = ["JavaScript", "Go", "Rust", "Flutter", "Swift", "PostgreSQL", "Docker", "Kubernetes", "Machine Learning", "UI/UX", "Tailwind", "GraphQL"];
@@ -106,6 +106,7 @@ function EditProjectContent() {
   const [searchQuery, setSearchQuery] = useState("");
   const [searchResults, setSearchResults] = useState<any[]>([]);
   const [searching, setSearching] = useState(false);
+  const [invitedUserIds, setInvitedUserIds] = useState<string[]>([]);
 
   const [editStep, setEditStep] = useState(1);
   const [editForm, setEditForm] = useState({
@@ -154,7 +155,7 @@ function EditProjectContent() {
             title: p.judul,
             desc: p.deskripsi,
             skills: p.skills_needed || [],
-            slots: p.applicant_count || 2,
+            slots: p.slots || 2,
             rumpun: p.rumpun || "",
             category: p.kategori || p.bidang || "",
             status: p.status || "open"
@@ -197,6 +198,28 @@ function EditProjectContent() {
     finally { setResponding(null); }
   };
 
+  // Handle Invite User
+  const handleInviteUser = async (targetUserId: string) => {
+    setInvitedUserIds(prev => [...prev, targetUserId]);
+    try {
+      const res = await fetch(`/api/projects/${editForm.id}/invite`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ targetUserId }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        showToast(data.error || 'Gagal mengirim undangan', 'error');
+        setInvitedUserIds(prev => prev.filter(id => id !== targetUserId));
+      } else {
+        showToast(data.message, 'success');
+      }
+    } catch {
+      showToast('Koneksi gagal', 'error');
+      setInvitedUserIds(prev => prev.filter(id => id !== targetUserId));
+    }
+  };
+
   // Handle User Search
   const handleSearchUsers = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -233,7 +256,8 @@ function EditProjectContent() {
           kategori: editForm.category,
           rumpun: editForm.rumpun,
           skills_needed: editForm.skills,
-          status: editForm.status
+          status: editForm.status,
+          slots: editForm.slots
         })
       });
       if (res.ok) {
@@ -538,7 +562,9 @@ function EditProjectContent() {
                           )}
                         </div>
                       </div>
-                      <button type="button" onClick={() => showToast('Fitur undangan otomatis segera hadir', 'success')} style={{ background: "#fff", color: "#1967d2", border: "1px solid #1967d2", borderRadius: 6, padding: "6px 12px", fontSize: 12, fontWeight: 500, cursor: "pointer", fontFamily: "inherit" }}>Undang</button>
+                      <button type="button" onClick={() => handleInviteUser(u.id)} disabled={invitedUserIds.includes(u.id)} style={{ background: invitedUserIds.includes(u.id) ? "#f1f3f4" : "#fff", color: invitedUserIds.includes(u.id) ? "#80868b" : "#1967d2", border: invitedUserIds.includes(u.id) ? "1px solid #dadce0" : "1px solid #1967d2", borderRadius: 6, padding: "6px 12px", fontSize: 12, fontWeight: 500, cursor: invitedUserIds.includes(u.id) ? "default" : "pointer", fontFamily: "inherit" }}>
+                        {invitedUserIds.includes(u.id) ? "Diundang" : "Undang"}
+                      </button>
                     </div>
                   ))}
                 </div>
@@ -587,18 +613,18 @@ function EditProjectContent() {
             
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginTop: 10 }}>
               <span style={{ fontSize: 12, color: "#137333", fontWeight: 500 }}>🟢 {editForm.slots} slot terbuka</span>
-              <button type="button" style={{
-                background: "#1967d2",
+              <button type="button" disabled style={{
+                background: "#ccc",
                 color: "#fff",
                 border: "none",
                 borderRadius: 8,
                 padding: "6px 14px",
                 fontSize: 12,
                 fontWeight: 500,
-                cursor: "pointer",
+                cursor: "not-allowed",
                 fontFamily: "inherit"
               }}>
-                Gabung
+                Penuh
               </button>
             </div>
           </div>

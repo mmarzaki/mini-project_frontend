@@ -44,6 +44,26 @@ export default function WorkspaceHeader({ activeTab }: WorkspaceHeaderProps) {
     return () => clearInterval(interval);
   }, []);
 
+  const handleRespondInvite = async (projectId: string, notifId: string, action: 'accept' | 'reject') => {
+    try {
+      const res = await fetch(`/api/projects/${projectId}/invites/respond`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action, notifId }),
+      });
+      if (res.ok) {
+        setNotifications(prev => prev.filter(n => n.id !== notifId));
+        // You might want to show a toast, but this component doesn't have useToast imported.
+        // We will just update the UI silently or redirect.
+        if (action === 'accept') {
+          router.push(`/dashboard`);
+        }
+      }
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
   useEffect(() => {
     // Load Google Font: Neuton dynamically if not already loaded
     if (!document.getElementById('font-neuton')) {
@@ -257,7 +277,15 @@ export default function WorkspaceHeader({ activeTab }: WorkspaceHeaderProps) {
                       transition: "background 0.15s"
                     }}>
                       <div>{n.message}</div>
-                      <div style={{ fontSize: 10, color: "#80868b", marginTop: 4 }}>
+                      
+                      {n.type === 'invite' && (
+                        <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
+                          <button onClick={() => handleRespondInvite(n.projectId, n.id, 'accept')} style={{ flex: 1, background: '#1967d2', color: '#fff', border: 'none', borderRadius: 4, padding: '4px 0', fontSize: 11, cursor: 'pointer', fontFamily: 'inherit' }}>Terima</button>
+                          <button onClick={() => handleRespondInvite(n.projectId, n.id, 'reject')} style={{ flex: 1, background: '#fce8e6', color: '#a50e0e', border: 'none', borderRadius: 4, padding: '4px 0', fontSize: 11, cursor: 'pointer', fontFamily: 'inherit' }}>Tolak</button>
+                        </div>
+                      )}
+
+                      <div style={{ fontSize: 10, color: "#80868b", marginTop: 6 }}>
                         {new Date(n.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                       </div>
                     </div>

@@ -37,6 +37,7 @@ export async function GET() {
           skills_needed: skillsNeeded,
           member_count: memberCount,
           applicant_count: applicantCount,
+          slots: parseInt(info.slots) || 2,
         });
       }
     }
@@ -61,7 +62,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const { judul, deskripsi, bidang, kategori, rumpun, skills_needed, cari_langsung } = await req.json();
+    const { judul, deskripsi, bidang, kategori, rumpun, skills_needed, cari_langsung, slots, invitedUsers } = await req.json();
     const finalBidang = bidang || kategori || '';
 
     if (!judul || !deskripsi || !finalBidang)
@@ -77,6 +78,7 @@ export async function POST(req: NextRequest) {
       cari_langsung: cari_langsung ? 'true' : 'false',
       owner_id: userId,
       created_at: timestamp.toString(),
+      slots: slots ? slots.toString() : '2',
     });
 
     const skillList: string[] = Array.isArray(skills_needed) ? skills_needed : [];
@@ -88,6 +90,24 @@ export async function POST(req: NextRequest) {
     await redis.zadd('wecollab:active_projects', { score: timestamp, member: projectId });
     await redis.sadd(`project:${projectId}:members`, userId);
     await redis.sadd(`user:${userId}:projects`, projectId);
+
+    // Send invites if any
+    if (invitedUsers && Array.isArray(invitedUsers)) {
+      for (const invitedId of invitedUsers) {
+        await redis.sadd(`project:${projectId}:invited`, invitedId);
+        const notif = {
+          id: uuidv4(),
+          type: 'invite',
+          projectId,
+          projectName: judul,
+          message: `Kamu diundang untuk bergabung ke project ${judul}`,
+          timestamp: Date.now(),
+          read: false
+        };
+        await redis.lpush(`user:${invitedId}:notifications`, JSON.stringify(notif));
+        await redis.incr(`user:${invitedId}:notif_unread`);
+      }
+    }
 
     return NextResponse.json({ message: 'Project berhasil dibuat', project_id: projectId }, { status: 201 });
   } catch (error) {
