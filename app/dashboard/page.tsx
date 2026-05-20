@@ -38,7 +38,7 @@ interface Contact {
   value: string;
 }
 
-const PRESET_SKILLS = ["JavaScript","Go","Rust","Flutter","Swift","PostgreSQL","Docker","Kubernetes","Machine Learning","UI/UX","Tailwind","GraphQL"];
+const PRESET_SKILLS = ["Document", "UI/UX", "Design", "Communication", "Machine Learning", "Project Manager", "Problem Solving", "Language", "Literature"];
 
 const Avatar = ({ name, size = 36, color = "#1967d2" }: { name: string; size?: number; color?: string }) => {
   const initials = name.split(" ").map(w => w[0]).slice(0, 2).join("").toUpperCase();

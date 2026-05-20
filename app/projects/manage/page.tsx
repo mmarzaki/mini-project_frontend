@@ -26,7 +26,7 @@ interface Project {
   slots: number;
 }
 
-const PRESET_SKILLS = ["JavaScript", "Go", "Rust", "Flutter", "Swift", "PostgreSQL", "Docker", "Kubernetes", "Machine Learning", "UI/UX", "Tailwind", "GraphQL"];
+const PRESET_SKILLS = ["Document", "UI/UX", "Design", "Communication", "Machine Learning", "Project Manager", "Problem Solving", "Language", "Literature"];
 
 const Tag = ({ label }: { label: string }) => (
   <span style={{ background: "#e8f0fe", color: "#1967d2", fontSize: 11, fontWeight: 500, padding: "3px 9px", borderRadius: 100 }}>

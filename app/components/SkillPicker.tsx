@@ -4,11 +4,8 @@ import { useState } from 'react';
 import SkillBadge from './SkillBadge';
 
 const PRESET_SKILLS = [
-  'React', 'Next.js', 'TypeScript', 'JavaScript', 'Python', 'Node.js',
-  'Figma', 'UI/UX', 'Machine Learning', 'Data Science', 'Flutter', 'Android',
-  'iOS', 'DevOps', 'Docker', 'Kubernetes', 'Golang', 'Rust', 'Java', 'Spring',
-  'PostgreSQL', 'MongoDB', 'Redis', 'GraphQL', 'REST API', 'C++', 'Unity',
-  'Blender', 'Video Editing', 'Copywriting', 'Marketing', 'Lomba', 'Riset',
+  'Document', 'UI/UX', 'Design', 'Communication', 'Machine Learning',
+  'Project Manager', 'Problem Solving', 'Language', 'Literature',
 ];
 
 interface SkillPickerProps {

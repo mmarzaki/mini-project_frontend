@@ -10,7 +10,7 @@ interface User {
   nama: string;
 }
 
-const PRESET_SKILLS = ["JavaScript", "Go", "Rust", "Flutter", "Swift", "PostgreSQL", "Docker", "Kubernetes", "Machine Learning", "UI/UX", "Tailwind", "GraphQL"];
+const PRESET_SKILLS = ["Document", "UI/UX", "Design", "Communication", "Machine Learning", "Project Manager", "Problem Solving", "Language", "Literature"];
 
 const Tag = ({ label }: { label: string }) => (
   <span style={{ background: "#e8f0fe", color: "#1967d2", fontSize: 11, fontWeight: 500, padding: "3px 9px", borderRadius: 100 }}>
@@ -89,9 +89,64 @@ export default function CreateProjectPage() {
     fetchUser();
   }, []);
 
+  useEffect(() => {
+    if (projForm.cariLangsung && !searchQuery.trim()) {
+      const fetchRecommendedUsers = async () => {
+        setSearching(true);
+        try {
+          const res = await fetch('/api/users');
+          if (res.ok) {
+            const data = await res.json();
+            const allUsers = data.users || [];
+            
+            if (projForm.skills.length > 0) {
+              const matched = allUsers.filter((u: any) => 
+                (u.skills || []).some((s: string) => 
+                  projForm.skills.some(ps => ps.toLowerCase() === s.toLowerCase())
+                )
+              );
+              setSearchResults(matched);
+            } else {
+              setSearchResults(allUsers);
+            }
+          }
+        } catch {
+          showToast('Gagal memuat rekomendasi kolaborator', 'error');
+        } finally {
+          setSearching(false);
+        }
+      };
+      fetchRecommendedUsers();
+    }
+  }, [projForm.cariLangsung, projForm.skills, searchQuery]);
+
   const handleSearchUsers = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!searchQuery.trim()) return;
+    if (!searchQuery.trim()) {
+      setSearching(true);
+      try {
+        const res = await fetch('/api/users');
+        if (res.ok) {
+          const d = await res.json();
+          const allUsers = d.users || [];
+          if (projForm.skills.length > 0) {
+            const matched = allUsers.filter((u: any) => 
+              (u.skills || []).some((s: string) => 
+                projForm.skills.some(ps => ps.toLowerCase() === s.toLowerCase())
+              )
+            );
+            setSearchResults(matched);
+          } else {
+            setSearchResults(allUsers);
+          }
+        }
+      } catch {
+        showToast('Gagal mencari user', 'error');
+      } finally {
+        setSearching(false);
+      }
+      return;
+    }
     setSearching(true);
     try {
       const res = await fetch(`/api/users?q=${encodeURIComponent(searchQuery)}`);
@@ -374,8 +429,11 @@ export default function CreateProjectPage() {
                         </button>
                       </form>
                       
-                      {searchResults.length > 0 && (
+                      {searchResults.length > 0 ? (
                         <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                          <div style={{ fontSize: 12, fontWeight: 600, color: "#1967d2", marginBottom: 2 }}>
+                            {searchQuery.trim() ? "🔍 Hasil pencarian:" : projForm.skills.length > 0 ? "✨ Rekomendasi kolaborator dengan skill yang cocok:" : "👥 Semua Kolaborator:"}
+                          </div>
                           {searchResults.map(u => (
                             <div key={u.id} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "12px", border: "1px solid #e8eaed", borderRadius: 8, background: "#fcfbfa" }}>
                               <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
@@ -396,6 +454,12 @@ export default function CreateProjectPage() {
                             </div>
                           ))}
                         </div>
+                      ) : (
+                        projForm.skills.length > 0 && !searchQuery.trim() && (
+                          <div style={{ padding: "20px", textAlign: "center", color: "#80868b", fontSize: 13, border: "1px dashed #dadce0", borderRadius: 8, background: "#fcfbfa" }}>
+                            Belum ada user dengan skill yang cocok ({projForm.skills.join(", ")}). Coba cari nama user secara manual di atas.
+                          </div>
+                        )
                       )}
                     </div>
                   )}
