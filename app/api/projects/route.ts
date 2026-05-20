@@ -37,7 +37,7 @@ export async function GET() {
           skills_needed: skillsNeeded,
           member_count: memberCount,
           applicant_count: applicantCount,
-          slots: parseInt(info.slots) || 2,
+          slots: parseInt(info.slots as string) || 2,
         });
       }
     }

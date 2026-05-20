@@ -153,7 +153,23 @@ export default function ProjectsPage() {
     const matchesSearch = p.judul.toLowerCase().includes(search.toLowerCase()) ||
       p.skills_needed.some(t => t.toLowerCase().includes(search.toLowerCase()));
 
+    const isFull = (p.member_count - 1) >= (p.slots || 2);
+
+    // Jika tidak sedang mencari, sembunyikan project yang sudah penuh
+    if (!search.trim() && isFull) {
+      return false;
+    }
+
     return matchesTab && matchesSearch;
+  }).sort((a, b) => {
+    // Jika sedang mencari, project penuh diletakkan di akhir
+    if (search.trim()) {
+      const aFull = (a.member_count - 1) >= (a.slots || 2);
+      const bFull = (b.member_count - 1) >= (b.slots || 2);
+      if (aFull && !bFull) return 1;
+      if (!aFull && bFull) return -1;
+    }
+    return new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime();
   });
 
   return (

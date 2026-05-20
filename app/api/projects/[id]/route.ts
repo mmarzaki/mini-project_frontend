@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import redis from '@/lib/redis';
 import { getUserFromRequest } from '@/lib/auth';
+import { createNotification } from '@/lib/notifications';
 
 export async function GET(
   req: NextRequest,
@@ -117,7 +118,19 @@ export async function DELETE(
       redis.del(`project:${projectId}:accepted`),
       redis.zrem('wecollab:active_projects', projectId),
     ]);
-    for (const memberId of members) await redis.srem(`user:${memberId}:projects`, projectId);
+    for (const memberId of members) {
+      await redis.srem(`user:${memberId}:projects`, projectId);
+      if (memberId !== userId) {
+        await createNotification(memberId, {
+          type: 'project_deleted',
+          message: `Project "${info.judul}" telah dihapus oleh pemiliknya`,
+          projectId,
+          project_id: projectId,
+          projectName: info.judul,
+          project_judul: info.judul,
+        });
+      }
+    }
 
     return NextResponse.json({ message: 'Project berhasil dihapus' });
   } catch (error) {

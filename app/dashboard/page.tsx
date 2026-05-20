@@ -379,6 +379,26 @@ export default function DashboardPage() {
     finally { setUpdating(false); }
   };
 
+  const handleKickMember = async (projectId: string, memberId: string, memberName: string) => {
+    if (!window.confirm(`Apakah Anda yakin ingin mengeluarkan ${memberName} dari project ini?`)) return;
+    setLoadingMembers(true);
+    try {
+      const res = await fetch(`/api/projects/${projectId}/members/${memberId}`, { method: 'DELETE' });
+      if (res.ok) {
+        showToast('Anggota berhasil dikeluarkan', 'success');
+        setProjectMembers(prev => prev.filter(m => m.id !== memberId));
+        await fetchAllData();
+      } else {
+        const d = await res.json();
+        showToast(d.error || 'Gagal mengeluarkan anggota', 'error');
+      }
+    } catch {
+      showToast('Koneksi server gagal', 'error');
+    } finally {
+      setLoadingMembers(false);
+    }
+  };
+
   const myOwnedProjects  = projects.filter(p => p.owner_id === user?.id);
   const myJoinedProjects = projects.filter(p => user?.projectIds?.includes(p.id) && p.owner_id !== user?.id);
   const userInitials     = user ? user.nama.split(" ").map(w => w[0]).slice(0, 2).join("").toUpperCase() : "JD";
@@ -615,6 +635,16 @@ export default function DashboardPage() {
                             </div>
                             <div style={{ fontSize: 12, color: "#5f6368", marginTop: 2 }}>{m.jurusan || m.email || "Member"}</div>
                           </div>
+                          {viewingProject.owner_id === user?.id && m.role !== 'Owner' && (
+                            <button
+                              onClick={(e) => { e.stopPropagation(); handleKickMember(viewingProject.id, m.id, m.nama); }}
+                              style={{ background: "#fce8e6", color: "#a50e0e", border: "none", borderRadius: 6, padding: "6px 12px", fontSize: 12, fontWeight: 600, cursor: "pointer", fontFamily: "inherit", transition: "background 0.15s" }}
+                              onMouseEnter={(e) => e.currentTarget.style.background = "#fad2cf"}
+                              onMouseLeave={(e) => e.currentTarget.style.background = "#fce8e6"}
+                            >
+                              Keluarkan
+                            </button>
+                          )}
                           <div style={{ color: "#1967d2", fontSize: 18 }}>›</div>
                         </div>
                       ))}
