@@ -27,6 +27,9 @@ export async function GET(
 
     if (!isRedisFound) {
       // 1. Fallback: Cari di PostgreSQL Neon jika data di Redis sudah kedaluwarsa (cache-miss)
+      if (!pool) {
+        return NextResponse.json({ error: 'Project tidak ditemukan' }, { status: 404 });
+      }
       const dbRes = await pool.query('SELECT * FROM closed_projects WHERE id = $1', [id]);
       if (dbRes.rows.length === 0) {
         return NextResponse.json({ error: 'Project tidak ditemukan' }, { status: 404 });
@@ -239,7 +242,8 @@ export async function PUT(
         }
 
         // 2. Simpan cadangan data beku ke closed_projects PostgreSQL Neon (Upsert)
-        await pool.query(
+        if (pool) {
+          await pool.query(
           `INSERT INTO closed_projects (id, judul, deskripsi, bidang, kategori, rumpun, status, owner_id, created_at, slots, skills_needed, members)
            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
            ON CONFLICT (id) DO UPDATE SET
@@ -269,6 +273,7 @@ export async function PUT(
             JSON.stringify(memberProfiles)
           ]
         );
+        }
 
         // 3. Set TTL di Redis selama 90 hari (90 * 24 * 3600 detik)
         const ttl = 90 * 24 * 3600;

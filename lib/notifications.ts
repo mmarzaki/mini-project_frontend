@@ -24,7 +24,7 @@ export async function createNotification(userId: string, data: any) {
     const len = await redis.llen(key);
     if (len > 10) {
       const popped = await redis.rpop(key);
-      if (popped) {
+      if (popped && pool) {
         // Upstash terkadang mengembalikan object otomatis, mari kita antisipasi
         const poppedNotif = typeof popped === 'string' ? JSON.parse(popped) : popped;
         
