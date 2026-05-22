@@ -28,6 +28,12 @@ WeCollab menggunakan Redis sebagai **satu-satunya database** (bukan cache). Semu
 
 ---
 
+## Hasil test SQL (Having) vs NoSQL (Sinter) for key-value testing
+
+<img width="1923" height="725" alt="image" src="https://github.com/user-attachments/assets/5663a485-216f-46d4-ac9b-b2ca2f968bb8" />
+
+---
+
 ## Skema Redis
 
 ```
