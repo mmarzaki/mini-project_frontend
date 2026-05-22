@@ -32,6 +32,8 @@ WeCollab menggunakan Redis sebagai **satu-satunya database** (bukan cache). Semu
 
 <img width="1923" height="725" alt="image" src="https://github.com/user-attachments/assets/5663a485-216f-46d4-ac9b-b2ca2f968bb8" />
 
+if you want to test it yourself, pull the main branch, run node test-benchmark.js on the directory terminal
+
 ---
 
 ## Skema Redis
