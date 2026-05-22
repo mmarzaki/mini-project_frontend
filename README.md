@@ -2,6 +2,8 @@
 
 Platform kolaborasi mahasiswa berbasis **Redis sebagai primary database**. Mahasiswa dapat menemukan rekan kolaborasi lintas jurusan berdasarkan kecocokan skill dan rumpun ilmu — dibangun dengan Next.js dan Upstash Redis, di-deploy di Vercel.
 
+
+Deployment link = https://wecollab-taupe.vercel.app/login
 ---
 
 ## Tech Stack
@@ -273,3 +275,18 @@ weCollab/
 ├── .env.example
 └── next.config.ts
 ```
+---
+## Penggunaan AI dalam Proyek Ini
+
+Dalam pengembangan proyek ini, Artificial Intelligence (AI) digunakan sebagai asisten pengembang untuk hal-hal berikut:
+*   **Implementasi Frontend:** Membantu penulisan dan implementasi kode HTML/CSS, sementara konsep dan rancangan desain secara keseluruhan murni dibuat sendiri.
+*   **Penyempurnaan Antarmuka (UI):** Membantu memberikan saran dan penyesuaian kode agar tampilan antarmuka (UI) menjadi lebih rapi, cantik, dan responsif.
+*   **Troubleshooting:** Membantu mencari solusi, mendiagnosis *error*, dan memperbaiki *bug* yang muncul selama proses pengembangan.
+*   **Membantu membuat Script**: Membantu kami untuk membuat script test SQL vs NoSQL 
+
+---
+## Kontirbusi anggota
+- Abyan Ammar Zaki_2406421005 - Proposal, Frontend, Backend, PPT
+- Pasha Ahmad Shidqi Pratama_2406412650 - Proposal, Frontend, Backend, PPT
+- Muhammad Lutfi Setiadi_2206059805 - Proposal, PPT, Testing 
+---
